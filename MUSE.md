@@ -1,5 +1,7 @@
 # MUSE.md — Meta Muse への指示書
 
+> バージョン：v1.0.1
+
 このリポジトリは「**ユーザーの Muse アバターが暮らすクォータービューの部屋**」を Meta Muse のスペースとして作るための材料一式です。
 Muse はこのファイルを最初から最後まで読み、ここに書かれた仕様どおりにスペースを作ってください。
 
@@ -28,14 +30,14 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/v1.0.0/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/v1.0.0/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/v1.0.0/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形で読める
 - このURLは誰でも読める公開リポジトリで、別のサイトから読み込むことも許可されている（CORS: `*`）。当たり判定のために `<img crossOrigin="anonymous">` で読み込み、canvas でドットを調べてよい
-- URL の `main` の部分がバージョンの名前（例 `v1.0.0`）になっていたら、そのバージョンのまま使う
+- URL の `main` の部分が40文字の英数字（コミットのID）になっていたら、書いてあるとおりに使う。そのバージョンの素材に固定されていて、あとで素材が変わっても影響を受けない
 
 ## 1. 住人（アバター）
 
