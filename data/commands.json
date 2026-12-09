@@ -1,0 +1,32 @@
+{
+ "note": "コマンドとメニュー。将来は Muse がアバターに合わせて中身（items）を作る。いまはこの内容で決め打ち。action は スペースが用意する動きの種類で、items はそれを組み合わせるだけにする。",
+ "commands": [
+  {
+   "id": "feed", "label": "ごはん", "icon": "icon_food",
+   "items": [
+    { "id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "effect": { "hunger": 60 }, "text": "ごはんざらを いっぱいにする" },
+    { "id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "effect": { "affection": 5 }, "limit": "treat" },
+    { "id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "effect": { "affection": 3, "hunger": 15 }, "limit": "treat" },
+    { "id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "effect": { "affection": 8 }, "limit": "treat", "favorite": true }
+   ]
+  },
+  {
+   "id": "play", "label": "あそぶ", "icon": "icon_toy",
+   "items": [
+    { "id": "pet", "label": "なでる", "action": "pet", "icon": "icon_heart", "effect": { "pet": -15, "affection": 1 }, "text": "てで なでる" },
+    { "id": "call", "label": "よびかける", "action": "call", "icon": "icon_call", "text": "なまえを よぶ" },
+    { "id": "wand", "label": "ねこじゃらし", "action": "wand", "icon": "icon_toy", "image": "toy_wand", "effect": { "play": -40, "affection": 3 }, "text": "ふって とびかからせる" },
+    { "id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": { "play": -25, "affection": 2 }, "text": "はじいて ころがす" }
+   ]
+  },
+  {
+   "id": "photo", "label": "しゃしん", "icon": "icon_camera",
+   "items": [
+    { "id": "save", "label": "ほぞん", "action": "photo_save", "icon": "icon_save", "text": "とって たんまつに ほぞん" },
+    { "id": "share", "label": "シェア", "action": "photo_share", "icon": "icon_share", "text": "とって シェアする" }
+   ]
+  },
+  { "id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit" }
+ ],
+ "limits": { "treat": { "per_day": 3, "reset": "04:00", "text": "おやつ（にぼし・ささみ・かつおぶし）は あわせて 1日3かい" } }
+}

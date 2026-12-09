@@ -568,6 +568,81 @@
   "label": "見本キャラ（マヌルネコ）：毛づくろい",
   "group": "見本キャラ"
  },
+ "cat_eat": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：たべる",
+  "group": "見本キャラ"
+ },
+ "cat_ready_1": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：ねらう1（おしりフリフリ）",
+  "group": "見本キャラ"
+ },
+ "cat_ready_2": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：ねらう2（おしりフリフリ）",
+  "group": "見本キャラ"
+ },
+ "cat_pounce": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：とびかかる（空中）",
+  "group": "見本キャラ"
+ },
+ "cat_catch": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：じゃれる",
+  "group": "見本キャラ"
+ },
  "cat_sit_normal": {
   "w": 34,
   "h": 26,
@@ -635,6 +710,97 @@
   "label": "キャラの決まり：赤＝足元（anchor）・青＝吹き出しの位置（bubble_at）・点線＝高さ28/44/56ドット",
   "group": "キャラのきまり"
  },
+ "treat_niboshi": {
+  "w": 34,
+  "h": 24,
+  "kind": "item",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 6,
+  "label": "おやつ：にぼし",
+  "group": "おやつ・あそび"
+ },
+ "treat_sasami": {
+  "w": 34,
+  "h": 24,
+  "kind": "item",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 6,
+  "label": "おやつ：ささみ",
+  "group": "おやつ・あそび"
+ },
+ "treat_katsuo": {
+  "w": 34,
+  "h": 24,
+  "kind": "item",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 6,
+  "label": "おやつ：かつおぶし",
+  "group": "おやつ・あそび"
+ },
+ "spot_marker": {
+  "w": 34,
+  "h": 18,
+  "kind": "floor",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 0,
+  "label": "おやつを置ける場所の印",
+  "group": "おやつ・あそび"
+ },
+ "toy_wand": {
+  "w": 36,
+  "h": 36,
+  "kind": "toy",
+  "hotspot": [
+   8,
+   8
+  ],
+  "label": "ねこじゃらし（画面に重ねて指についてくる。hotspot＝羽の先）",
+  "group": "おやつ・あそび"
+ },
+ "hand_pet": {
+  "w": 20,
+  "h": 20,
+  "kind": "toy",
+  "hotspot": [
+   10,
+   12
+  ],
+  "label": "なでる手（画面に重ねて指についてくる）",
+  "group": "おやつ・あそび"
+ },
+ "fx_sparkle": {
+  "w": 9,
+  "h": 9,
+  "kind": "fx",
+  "label": "キラキラ（ごはん・おやつを置いたとき）",
+  "group": "おやつ・あそび"
+ },
+ "fx_swish": {
+  "w": 16,
+  "h": 12,
+  "kind": "fx",
+  "label": "ふりふりの線（ねこじゃらしを速く動かしたとき）",
+  "group": "おやつ・あそび"
+ },
+ "fx_impact": {
+  "w": 17,
+  "h": 17,
+  "kind": "fx",
+  "label": "つかまえた！（とびかかって当たったとき）",
+  "group": "おやつ・あそび"
+ },
  "bubble_nya": {
   "w": 24,
   "h": 20,
@@ -675,6 +841,13 @@
   "h": 20,
   "kind": "bubble",
   "label": "吹き出し：なですぎ",
+  "group": "吹き出し"
+ },
+ "bubble_surprise": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：きがついた（！）",
   "group": "吹き出し"
  },
  "bubble_fish": {
@@ -773,6 +946,34 @@
   "h": 14,
   "kind": "icon",
   "label": "アイコン：遊びたい",
+  "group": "アイコン"
+ },
+ "icon_call": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：よぶ",
+  "group": "アイコン"
+ },
+ "icon_camera": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：しゃしん",
+  "group": "アイコン"
+ },
+ "icon_save": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：ほぞん",
+  "group": "アイコン"
+ },
+ "icon_share": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：シェア",
   "group": "アイコン"
  },
  "icon_paw": {

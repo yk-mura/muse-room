@@ -4,6 +4,12 @@
  "roomId": "room_7k3q9x2m4p8w",
  "createdAt": "2026-12-09T10:00:00+09:00",
  "savedAt": "2026-12-09T21:35:12+09:00",
+ "space": {
+  "builtFrom": "v1.1.0",
+  "dataVersion": "v1.1.0",
+  "baseUrl": "https://raw.githubusercontent.com/yk-mura/muse-room/<コミットID>/",
+  "lastCheckedAt": "2026-12-09T21:30:00+09:00"
+ },
  "resident": {
   "name": "マヌ",
   "avatar": {

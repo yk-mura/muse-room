@@ -21,7 +21,12 @@
   "walk_2": "cat_walk_2",
   "sit": "cat_loaf",
   "sleep": "cat_sleep",
-  "happy": "cat_sit"
+  "happy": "cat_sit",
+  "eat": "cat_eat",
+  "ready_1": "cat_ready_1",
+  "ready_2": "cat_ready_2",
+  "pounce": "cat_pounce",
+  "catch": "cat_catch"
  },
  "extras": [
   {
@@ -93,7 +98,6 @@
   ]
  },
  "words": {
-  "play_command": "ねこじゃらし",
   "own_tab": "ねこよう",
   "icon": "icon_paw"
  }

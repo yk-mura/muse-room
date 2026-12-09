@@ -1,6 +1,6 @@
 # MUSE.md — Meta Muse への指示書
 
-> バージョン：v1.0.1
+> バージョン：v1.1.0
 
 このリポジトリは「**ユーザーの Muse アバターが暮らすクォータービューの部屋**」を Meta Muse のスペースとして作るための材料一式です。
 Muse はこのファイルを最初から最後まで読み、ここに書かれた仕様どおりにスペースを作ってください。
@@ -23,6 +23,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 | `data/start_room.json` | 最初の家具の配置と、住人の初期状態 |
 | `data/sample_room.json` | 家具をたくさん置いた例（デザイン画像と同じ配置） |
 | `data/save_example.json` | 保存データの形の見本 |
+| `data/commands.json` | コマンドとメニューの中身（いまは決め打ち） |
+| `release.json` | いちばん新しい公開のお知らせ（公開用リポジトリだけにある。「9. 自動更新」） |
+| `design/flows/*.png` | コマンドを選んだあとの流れ（コマ割りの画面見本） |
 | `fonts/DotGothic16-Regular.ttf` | 文字に使うドットフォント（SIL Open Font License） |
 
 ### 素材の読み込み方（URL で直接読む）
@@ -30,9 +33,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc6898386ef8a1/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc6898386ef8a1/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc6898386ef8a1/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形で読める
@@ -81,6 +84,10 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 | `sleep` | 寝る | `cat_sleep` |
 | `happy` | なでられた・おやつをもらった | `cat_sit`（吹き出しで表す） |
 | `extras`（0〜3こ） | ひまなときのしぐさ。アバターらしいもの | `cat_stretch`・`cat_groom` |
+| `eat`（あればよい） | 食べる | `cat_eat` |
+| `ready_1`・`ready_2`（あればよい） | ねこじゃらしを狙って構える（交互に出す） | `cat_ready_1`・`cat_ready_2` |
+| `pounce`（あればよい） | 飛びかかる（空中） | `cat_pounce` |
+| `catch`（あればよい） | つかまえて じゃれる・前足を出す | `cat_catch` |
 
 ### 1-5. キャラの設定（`character.json`）
 
@@ -98,7 +105,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 | `call_bubble` | 呼ぶときの吹き出し（ネコは `bubble_nya`、ほかは `bubble_note` など） |
 | `traits` | 性格（下の表から、アバターに合うものを0〜4こ） |
 | `uses` | 好きな家具の順番（`eat`・`sleep`・`play`・`relax`・`hide` ごと）。書かなくてもよい。家具が何に使えるかは `manifest.json` の `use` で決まっていて、`uses` はその中での好みの順番だけを決める |
-| `words` | コマンドやタブの名前（あそぶコマンド・自分用の家具のタブ名・名前の横のアイコン） |
+| `words` | 自分用の家具のタブ名・名前の横のアイコン |
 
 性格 `traits`：
 
@@ -155,7 +162,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 
 ## 4. 画面と動き
 
-画面の見本の「マヌ」「マヌルネコ」「ねこじゃらし」「ねこよう」は、住人の名前・`species`・`words` に置きかえる。
+画面の見本の「マヌ」「マヌルネコ」「ねこよう」は、住人の名前・`species`・`words` に置きかえる。
 
 ### タップの決まり（当たり判定）
 
@@ -171,9 +178,40 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 - 住人が部屋で自由に暮らしている
 - 上：名前と「なつき Lv.」のウィンドウ、右に時間（ひる 14:20 など）
 - 下：メッセージウィンドウ（いま何をしているかを文で出す。例「マヌは ひなたで まるくなっている。」）
-- その下：コマンドウィンドウ「ごはん・おやつ・（あそぶコマンド）・もようがえ」
+- その下：コマンドウィンドウ「ごはん・あそぶ・しゃしん・もようがえ」（「4-1. コマンドとメニュー」）
 - 一番下：4つのゲージ（おなか・ねむけ・あそび・なでて）
 - 住人をタップ → なでる（`happy` のポーズと `bubble_heart`）。長押し → 04 を開く
+
+### 4-1. コマンドとメニュー（`data/commands.json`・`design/flows/`）
+
+コマンドは4つ。もようがえ以外は、選ぶと下にメニューが出て、項目を選ぶと部屋の中でそのまま動く。
+
+| コマンド | メニュー | 流れの見本 |
+|---|---|---|
+| ごはん | カリカリ・にぼし・ささみ・かつおぶし | `design/flows/feed.png` |
+| あそぶ | なでる・よびかける・ねこじゃらし・けいとだま | `design/flows/play.png`・`design/flows/wand.png` |
+| しゃしん | ほぞん・シェア | `design/flows/photo.png` |
+| もようがえ | （メニューなし。02 の画面） | `design/screens/02_edit.png` |
+
+- メニューの中身（名前・アイコン・画像・効果・回数の制限）は `data/commands.json` のとおりにする。**将来は Muse がアバターに合わせて中身を作る** ので、画面はこのファイルを読んで作り、中身を直書きしない
+- 項目の動きは `action` で決まる。スペースは次の `action` を用意し、項目はそれを選ぶだけにする
+
+| `action` | 動き |
+|---|---|
+| `fill_bowl` | ごはん皿（`food_bowl_1x1`）をいっぱいにする。皿がなければ「ごはんざらが ないよ」と出して、もようがえのカタログで皿を見せる |
+| `place_treat` | おやつを置く場所を選ぶ（置けるマスを `spot_marker` で光らせ、`perch` のある家具の上も選べる）。住人に重ねると「手からあげる」（なつき Lv.2 から）。住人は `bubble_surprise` を出して歩いてきて `eat` のポーズで食べる。1時間で消える |
+| `pet` | 指の下に `hand_pet` を出して、住人の上で動かすとなでる。頭・ほっぺは好き、しっぽは嫌い。なですぎると怒る |
+| `call` | 住人の名前を呼ぶ。なつき度と気分で反応が変わる（`design/flows/play.png` の表） |
+| `wand` | `toy_wand` が指についてくる。素早く振ると「わくわく」がたまり（`ready_1`・`ready_2` を交互）、いっぱいで羽が床の近くなら `pounce` で飛びかかる。当たれば `catch`。30秒か5回つかまえたら結果を出す |
+| `yarn` | 部屋の `yarn_ball_1x1` を指ではじいて転がす。家具で跳ね返る。住人が追いかけて `catch` で前足を出す。部屋に毛糸玉がなければ選べない |
+| `photo_save` | ボタンやゲージを消して部屋と住人だけを撮り、端末に保存する |
+| `photo_share` | 同じように撮って、端末のシェアの画面を開く。部屋IDは写真に入れない |
+| `edit` | 02 もようがえ |
+
+- `effect` は、その項目でゲージとなつき度がどれだけ変わるか（`hunger`＝おなか、`pet`＝なでてほしい、`play`＝あそびたい、`affection`＝なつきポイント）
+- `limit` が `treat` の項目（おやつ）は、あわせて1日3回まで。毎日 4:00 にもどる
+- `favorite` が true の項目には「♥ だいすき」をつけ、なつきの増え方を1.5倍にする
+- 住人に新しいポーズ（`eat`・`ready_1`・`ready_2`・`pounce`・`catch`）がないときは、`idle`・`walk_1`・`happy` で代わりにする
 
 ### 02 もようがえ（`02_edit.png`）
 - 下から「かぐカタログ」ウィンドウが出る。タブ「すべて・（自分用のタブ）・かぐ・かべ」で絞りこむ。自分用のタブには `uses` に入っている家具を出す
@@ -210,8 +248,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
   - ひま → `uses.relax` で `sit`、または `extras` のしぐさ
 - 必要な家具がないときは `bubble_dots` を出して、メッセージで「ねどこが ほしいな…」のように知らせる
 - なですぎると `bubble_angry` を出して少し離れる
-- ごはん：皿がいっぱいになる。おやつ：1日3回まで、駆け寄ってきてなつき度が上がる
-- あそぶコマンド：指の動きを追いかける
+- コマンドで世話をしたり遊んだりしたときの動きは「4-1. コマンドとメニュー」
 - `traits` のふるまいをする（1-5 の表）
 
 ### 5-1. 数値の目安
@@ -220,13 +257,13 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 
 | ゲージ | 意味 | 変わり方 | 行動を始める |
 |---|---|---|---|
-| おなか | 満腹度（多いほど満たされている） | 1分ごとに −0.5（`foodie` は −0.8）。ごはん1回 +60、おやつ +10 | 30 未満 |
+| おなか | 満腹度（多いほど満たされている） | 1分ごとに −0.5（`foodie` は −0.8）。食べたとき `data/commands.json` の `effect` の分ふえる（カリカリ +60） | 30 未満 |
 | ねむけ | 眠さ（多いほど眠い） | 起きている間 1分ごとに +0.4（`sleepy` は +0.6、`nocturnal` は夜だけ半分）。寝ている間 1分ごとに −2。20 で起きる | 70 以上 |
 | あそびたい | 多いほど遊びたい | 1分ごとに +0.6。遊ぶと1回 −40 | 70 以上 |
 | なでてほしい | 多いほどなでてほしい | 1分ごとに +0.5。なでる1回 −15 | 80 以上（近くに来て `bubble_heart`） |
 
 - なですぎ：10秒の間に5回以上なでると `bubble_angry` を出して2マス離れる
-- なつき度：ポイントをためる。なでる +1（1日20回まで）、おやつ +5（`foodie` は +8）、遊ぶ +3、ごはん +2。50ポイントごとに Lv.が1つ上がる。最大 Lv.5
+- なつき度：ポイントをためる。ふえる量は `data/commands.json` の `effect`（なでるは1日20回まで、`foodie` はおやつで1.5倍）。50ポイントごとに Lv.が1つ上がる。最大 Lv.5
 - おやつ：1日3回まで。回数は毎日 **4:00** にもどる
 - 閉じていた間の時間も進める。ただし最大12時間ぶんまで（それ以上は12時間として計算する）。開いたとき、ゲージが行動のしきい値をこえていたら、その行動から始める
 - 時刻と日付は端末の時計（その国の時間）で数える
@@ -261,6 +298,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
   - `name`・`description`：アバターの名前と、見た目を言葉で書いたもの
   - `fingerprint`：`description`（と画像）から作った短いハッシュ。アバターが変わったかどうかの判定に使う
 - **住人の絵**：描いたポーズの画像と `character.json` を、保存データの `resident.character` にまとめて入れる。次に開いたときに描きなおさない
+- **スペースの版**：保存データの `space` に、作ったときの版（`builtFrom`）・いま使っている素材の版（`dataVersion`）と URL（`baseUrl`）を入れる（「9. 自動更新」）
 - **保存キー**：`muse-room/<roomId>/v1`。ほかのスペースや、別の人のデータとまざらないようにする
 - **`schemaVersion`**：保存データの形の版。形を変えたら番号を上げ、古いデータは新しい形に直してから読む
 - **アバターが変わったとき**：`fingerprint` がちがったら「アバターが かわったみたい。すがたも かえる？」と聞く。「かえる」なら絵だけ描きなおし、名前・なつき度・ゲージ・家具の配置はそのまま
@@ -308,7 +346,49 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 6. アバターの名前が住人の名前とちがうときは、「なまえも ◯◯に する？」と別に聞く（勝手に変えない）
 
 
-## 9. 素材一覧（`assets/manifest.json` と同じ内容）
+## 9. 自動更新（`release.json`）
+
+公開用リポジトリの `main` には、いちばん新しい公開のお知らせ `release.json` がある。スペースはこれを見て、自分で新しい版に追いつく。
+
+```
+https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json
+```
+
+```json
+{
+ "version": "v1.1.0",
+ "previous": "v1.0.1",
+ "update": "data",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/<コミットID>/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T03:00:00.000Z",
+ "notes": "おやつを ふやしました",
+ "how_to": "…"
+}
+```
+
+### 9-1. スペースがすること
+
+- 開いたときと、開いている間は6時間ごとに `release.json` を読む（キャッシュをさけるため、URL の後ろに `?t=<いまの時刻>` をつける）
+- `version` が保存データの `space.dataVersion` より新しいときだけ動く。読めない・形がおかしいときは何もしない（いまの版のまま）
+- **`update` が `data` のとき（スペースが自分で取り込む）**
+  1. `base_url` から `assets/manifest.json`・`data/commands.json`・`data/character_sample.json` を読み直し、新しい画像を先に読み込んでおく
+  2. 住人が動いていないとき（もようがえ・あそびの途中でないとき）に切りかえ、メッセージに「あたらしい ◯◯が とどいた（v1.1.0）」と出す（`notes` があればそれを出す）
+  3. 保存データの `space.baseUrl` と `space.dataVersion` を新しくする。家具の配置・住人・なつき度はそのまま
+  4. 置いてある家具の画像がなくなっていたら、消さずに「しまってある家具」に移す
+- **`update` が `rebuild` のとき（Muse に作り直してもらう）**
+  - スペースの動きのルールが変わっているので、スペースは自分では取り込まない。いまの版のまま動き続ける（いまの版の素材URLは固定なので壊れない）
+  - 04 ステータスと 01 の上に小さく「あたらしい バージョン v1.1.0 が あります。Muse に『スペースを さいしんに して』と たのんでね」と出す（`notes` があれば添える）
+- `schemaVersion` が保存データとちがう版は、`data` でも取り込まない（`rebuild` と同じあつかい）
+
+### 9-2. Muse がすること（「スペースを最新にして」と頼まれたとき）
+
+- 公開用リポジトリの `main` の `MUSE.md` を読み直し、その仕様でスペースを作り直す
+- 作り直しても、保存データ（`roomId`・住人の絵とキャラ設定・名前・なつき度・ゲージ・家具の配置）は同じ保存キーから引き継ぐ。`schemaVersion` が上がっていたら、新しい形に直してから読む
+- 作り直したら、保存データの `space.builtFrom` と `space.dataVersion` を新しい版にする
+- Muse が自分で定期的に作り直せる場合は、`release.json` の `update` が `rebuild` になったときに作り直してよい
+
+## 10. 素材一覧（`assets/manifest.json` と同じ内容）
 
 | 名前 | 種類 | 床のマス (a×b) | 高さH (ドット) | 画像サイズ (px) | 説明 |
 |---|---|---|---|---|---|
@@ -348,17 +428,32 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 | `cat_walk_2` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：歩く2（anchor 17,24・bubble_at 14,3） |
 | `cat_stretch` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：伸び（anchor 17,24・bubble_at 14,3） |
 | `cat_groom` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：毛づくろい（anchor 17,24・bubble_at 14,3） |
+| `cat_eat` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：たべる（anchor 17,24・bubble_at 14,3） |
+| `cat_ready_1` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：ねらう1（おしりフリフリ）（anchor 17,24・bubble_at 14,3） |
+| `cat_ready_2` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：ねらう2（おしりフリフリ）（anchor 17,24・bubble_at 14,3） |
+| `cat_pounce` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：とびかかる（空中）（anchor 17,24・bubble_at 14,3） |
+| `cat_catch` | character | - | - | 68×52 | 見本キャラ（マヌルネコ）：じゃれる（anchor 17,24・bubble_at 14,3） |
 | `cat_sit_normal` | character | - | - | 68×52 | 見本キャラの色ちがい：ふつう（anchor 17,24・bubble_at 14,3） |
 | `cat_sit_winter` | character | - | - | 68×52 | 見本キャラの色ちがい：冬毛（anchor 17,24・bubble_at 14,3） |
 | `cat_sit_summer` | character | - | - | 68×52 | 見本キャラの色ちがい：夏毛（anchor 17,24・bubble_at 14,3） |
 | `char_silhouette_human` | guide | - | - | 48×92 | 人型キャラの大きさの目安（中身はアバターに合わせて描く）（anchor 12,44・bubble_at 10,3） |
 | `character_guide` | guide | - | - | 248×132 | キャラの決まり：赤＝足元（anchor）・青＝吹き出しの位置（bubble_at）・点線＝高さ28/44/56ドット |
+| `treat_niboshi` | item | 1×1 | 6 | 68×48 | おやつ：にぼし |
+| `treat_sasami` | item | 1×1 | 6 | 68×48 | おやつ：ささみ |
+| `treat_katsuo` | item | 1×1 | 6 | 68×48 | おやつ：かつおぶし |
+| `spot_marker` | floor | 1×1 | 0 | 68×36 | おやつを置ける場所の印 |
+| `toy_wand` | toy | - | - | 72×72 | ねこじゃらし（画面に重ねて指についてくる。hotspot＝羽の先） |
+| `hand_pet` | toy | - | - | 40×40 | なでる手（画面に重ねて指についてくる） |
+| `fx_sparkle` | fx | - | - | 18×18 | キラキラ（ごはん・おやつを置いたとき） |
+| `fx_swish` | fx | - | - | 32×24 | ふりふりの線（ねこじゃらしを速く動かしたとき） |
+| `fx_impact` | fx | - | - | 34×34 | つかまえた！（とびかかって当たったとき） |
 | `bubble_nya` | bubble | - | - | 48×40 | 吹き出し：鳴く（ニャ） |
 | `bubble_zzz` | bubble | - | - | 48×40 | 吹き出し：寝ている |
 | `bubble_dots` | bubble | - | - | 48×40 | 吹き出し：ひま・考え中 |
 | `bubble_heart` | bubble | - | - | 48×40 | 吹き出し：うれしい |
 | `bubble_note` | bubble | - | - | 48×40 | 吹き出し：ごきげん |
 | `bubble_angry` | bubble | - | - | 48×40 | 吹き出し：なですぎ |
+| `bubble_surprise` | bubble | - | - | 48×40 | 吹き出し：きがついた（！） |
 | `bubble_fish` | bubble | - | - | 48×40 | 吹き出し：おなかすいた |
 | `icon_food` | icon | - | - | 28×28 | アイコン：ごはん |
 | `icon_treat` | icon | - | - | 28×28 | アイコン：おやつ |
@@ -373,4 +468,8 @@ https://raw.githubusercontent.com/yk-mura/muse-room/f07153f3a06a585f2c77cea902fc
 | `icon_moon` | icon | - | - | 28×28 | アイコン：眠気・夜 |
 | `icon_sun` | icon | - | - | 28×28 | アイコン：昼 |
 | `icon_yarn` | icon | - | - | 28×28 | アイコン：遊びたい |
+| `icon_call` | icon | - | - | 28×28 | アイコン：よぶ |
+| `icon_camera` | icon | - | - | 28×28 | アイコン：しゃしん |
+| `icon_save` | icon | - | - | 28×28 | アイコン：ほぞん |
+| `icon_share` | icon | - | - | 28×28 | アイコン：シェア |
 | `icon_paw` | icon | - | - | 28×28 | アイコン：マヌルネコ |
