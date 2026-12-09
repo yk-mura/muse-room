@@ -44,9 +44,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/c9946bf2403c5d918729f29cb53093bae19e1189/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/c9946bf2403c5d918729f29cb53093bae19e1189/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/c9946bf2403c5d918729f29cb53093bae19e1189/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形で読める
@@ -562,7 +562,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
 公開用リポジトリの `main` には、いちばん新しい公開のお知らせ `release.json` がある。スペースはこれを見て、自分で新しい版に追いつく。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json
+https://raw.githubusercontent.com/yk-mura/muse-room/c9946bf2403c5d918729f29cb53093bae19e1189/release.json
 ```
 
 ```json

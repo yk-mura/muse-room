@@ -1,0 +1,10 @@
+{
+ "version": "v1.4.0",
+ "previous": "v1.3.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/c9946bf2403c5d918729f29cb53093bae19e1189/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-09T14:22:44.402Z",
+ "notes": "かべがみ・ゆか・まど・ドアを かえられるように なりました。かぐも たくさん ふえたよ",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
