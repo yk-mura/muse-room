@@ -1,0 +1,10 @@
+{
+ "version": "v1.2.1",
+ "previous": "v1.2.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/8bc93b166fed9b6daf07793b188248d6e4d4a017/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-09T08:09:36.791Z",
+ "notes": "画面に収まるように直しました・ねこじゃらしと もようがえを 直しました",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
