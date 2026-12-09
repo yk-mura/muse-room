@@ -1,0 +1,82 @@
+{
+ "note": "デザイン画像（01_view）で使っている、家具をたくさん置いた例。",
+ "furniture": [
+  {
+   "name": "clock_wall",
+   "a": 5.4,
+   "b": 0,
+   "z": 50
+  },
+  {
+   "name": "catwalk_shelf_wall",
+   "a": 6.6,
+   "b": 0,
+   "z": 44
+  },
+  {
+   "name": "rug_2x2",
+   "a": 2,
+   "b": 2
+  },
+  {
+   "name": "bookshelf_2x1",
+   "a": 0,
+   "b": 0
+  },
+  {
+   "name": "cat_tower_1x1",
+   "a": 0,
+   "b": 3
+  },
+  {
+   "name": "bed_2x1",
+   "a": 5,
+   "b": 0
+  },
+  {
+   "name": "plant_1x1",
+   "a": 7,
+   "b": 0
+  },
+  {
+   "name": "cat_bed_1x1",
+   "a": 2,
+   "b": 2
+  },
+  {
+   "name": "cardboard_box_1x1",
+   "a": 4,
+   "b": 4
+  },
+  {
+   "name": "food_bowl_1x1",
+   "a": 6,
+   "b": 3
+  },
+  {
+   "name": "water_bowl_1x1",
+   "a": 7,
+   "b": 3
+  },
+  {
+   "name": "sofa_2x1",
+   "a": 2,
+   "b": 6
+  },
+  {
+   "name": "floor_lamp_1x1",
+   "a": 1,
+   "b": 6
+  },
+  {
+   "name": "scratcher_1x1",
+   "a": 7,
+   "b": 5
+  },
+  {
+   "name": "yarn_ball_1x1",
+   "a": 4,
+   "b": 6
+  }
+ ]
+}

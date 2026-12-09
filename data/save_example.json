@@ -1,0 +1,62 @@
+{
+ "note": "保存データの見本。保存キーは muse-room/<roomId>/v1。schemaVersion が変わったら古いデータを新しい形に直してから読む。",
+ "schemaVersion": 1,
+ "roomId": "room_7k3q9x2m4p8w",
+ "createdAt": "2026-12-09T10:00:00+09:00",
+ "savedAt": "2026-12-09T21:35:12+09:00",
+ "resident": {
+  "name": "マヌ",
+  "avatar": {
+   "source": "muse_avatar",
+   "name": "アバターの名前",
+   "description": "アバターの見た目を言葉で書いたもの（色・髪や耳・服・小物）",
+   "fingerprint": "a91f03c2",
+   "drawnAt": "2026-12-09T10:00:00+09:00"
+  },
+  "character": "（character.json の中身をそのまま入れる。sprites には各ポーズの画像を data URL か URL で入れる）",
+  "variant": "normal",
+  "a": 3.4,
+  "b": 1.1,
+  "pose": "sit",
+  "dir": "right",
+  "needs": {
+   "hunger": 70,
+   "sleepy": 30,
+   "play": 90,
+   "pet": 50
+  },
+  "affection": {
+   "level": 3,
+   "points": 142
+  },
+  "treatsToday": {
+   "date": "2026-12-09",
+   "count": 2
+  }
+ },
+ "furniture": [
+  {
+   "uid": "f1",
+   "name": "cat_bed_1x1",
+   "a": 2,
+   "b": 2,
+   "dir": "right"
+  },
+  {
+   "uid": "f2",
+   "name": "food_bowl_1x1",
+   "a": 6,
+   "b": 3,
+   "dir": "right",
+   "full": true
+  },
+  {
+   "uid": "f3",
+   "name": "clock_wall",
+   "a": 5.4,
+   "b": 0,
+   "z": 50,
+   "dir": "right"
+  }
+ ]
+}

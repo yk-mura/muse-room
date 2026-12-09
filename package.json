@@ -1,0 +1,14 @@
+{
+  "name": "muse-room",
+  "version": "1.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "description": "Muse アバターが暮らすクォータービューの部屋（ドット絵）— Meta Muse のスペース用素材と仕様",
+  "scripts": {
+    "build": "node tools/build.js",
+    "assets": "node tools/assets.js"
+  },
+  "devDependencies": {
+    "playwright": "*"
+  }
+}

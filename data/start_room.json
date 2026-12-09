@@ -1,0 +1,42 @@
+{
+ "note": "最初に置かれている家具と住人の初期状態。a=右下方向のマス, b=左下方向のマス, z=高さ(ドット)。壁かけは b=0 の右奥の壁につく。住人の見た目は character.json で決まる（ここには見た目を書かない）。",
+ "furniture": [
+  {
+   "name": "cat_bed_1x1",
+   "a": 2,
+   "b": 2,
+   "dir": "right"
+  },
+  {
+   "name": "food_bowl_1x1",
+   "a": 6,
+   "b": 3,
+   "dir": "right"
+  },
+  {
+   "name": "scratcher_1x1",
+   "a": 7,
+   "b": 5,
+   "dir": "right"
+  },
+  {
+   "name": "cardboard_box_1x1",
+   "a": 4,
+   "b": 4,
+   "dir": "right"
+  }
+ ],
+ "resident": {
+  "name_default": "アバターの名前（わからなければ「マヌ」）",
+  "a": 3.5,
+  "b": 3.5,
+  "pose": "idle",
+  "needs": {
+   "hunger": 70,
+   "sleepy": 30,
+   "play": 60,
+   "pet": 50
+  },
+  "affection_level": 1
+ }
+}

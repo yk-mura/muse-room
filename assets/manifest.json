@@ -1,0 +1,785 @@
+{
+ "room_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "room",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "部屋の土台",
+  "group": "部屋・床"
+ },
+ "grid_overlay_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "overlay",
+  "label": "配置中のマス目（room_8x8と同じ大きさ・同じ位置に重ねる）",
+  "group": "部屋・床"
+ },
+ "floor_tile_a_1x1": {
+  "w": 34,
+  "h": 18,
+  "kind": "floor",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 0,
+  "label": "床タイル（明）",
+  "group": "部屋・床"
+ },
+ "floor_tile_b_1x1": {
+  "w": 34,
+  "h": 18,
+  "kind": "floor",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 0,
+  "label": "床タイル（暗）",
+  "group": "部屋・床"
+ },
+ "tile_ok_1x1": {
+  "w": 34,
+  "h": 18,
+  "kind": "floor",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 0,
+  "label": "置けるマス（緑・網かけ）",
+  "group": "部屋・床"
+ },
+ "tile_ng_1x1": {
+  "w": 34,
+  "h": 18,
+  "kind": "floor",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 0,
+  "label": "置けないマス（赤・網かけ）",
+  "group": "部屋・床"
+ },
+ "sunlight_2x1": {
+  "w": 50,
+  "h": 26,
+  "kind": "floor",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 0,
+  "label": "日なた（網かけで半透明）",
+  "group": "部屋・床",
+  "use": {
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 0,
+  "moves": true
+ },
+ "cat_bed_1x1": {
+  "w": 34,
+  "h": 30,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 12,
+  "label": "猫ベッド",
+  "group": "家具",
+  "use": {
+   "sleep": "creature",
+   "relax": "creature"
+  },
+  "spot": "on",
+  "seat": 6
+ },
+ "cat_tower_1x1": {
+  "w": 34,
+  "h": 84,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 66,
+  "label": "キャットタワー（中段28・上段59ドットに乗れる）",
+  "group": "家具",
+  "use": {
+   "play": "creature"
+  },
+  "spot": "on",
+  "perch": [
+   28,
+   59
+  ]
+ },
+ "scratcher_1x1": {
+  "w": 34,
+  "h": 64,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 46,
+  "label": "爪とぎ",
+  "group": "家具",
+  "use": {
+   "play": "creature"
+  },
+  "spot": "front"
+ },
+ "cardboard_box_1x1": {
+  "w": 34,
+  "h": 39,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 21,
+  "label": "ダンボール箱",
+  "group": "家具",
+  "use": {
+   "hide": "creature",
+   "sleep": "creature"
+  },
+  "spot": "in",
+  "seat": 3
+ },
+ "food_bowl_1x1": {
+  "w": 34,
+  "h": 26,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 8,
+  "label": "ごはん皿（中身あり）",
+  "group": "家具",
+  "use": {
+   "eat": "creature"
+  },
+  "spot": "front",
+  "states": {
+   "empty": {
+    "image": "food_bowl_1x1_empty",
+    "when": "食べ終わったあと。「ごはん」コマンドで元にもどる"
+   }
+  }
+ },
+ "water_bowl_1x1": {
+  "w": 34,
+  "h": 26,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 8,
+  "label": "水入れ",
+  "group": "家具",
+  "use": {
+   "drink": "creature"
+  },
+  "spot": "front"
+ },
+ "litter_box_1x1": {
+  "w": 34,
+  "h": 28,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 10,
+  "label": "猫トイレ",
+  "group": "家具",
+  "use": {
+   "toilet": "creature"
+  },
+  "spot": "in",
+  "seat": 7
+ },
+ "yarn_ball_1x1": {
+  "w": 34,
+  "h": 28,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 10,
+  "label": "毛糸玉",
+  "group": "家具",
+  "use": {
+   "play": "any"
+  },
+  "spot": "front"
+ },
+ "sofa_2x1": {
+  "w": 50,
+  "h": 55,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 29,
+  "label": "ソファ（座面12・背もたれ26ドット）",
+  "group": "家具",
+  "use": {
+   "sleep": "any",
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 12,
+  "perch": [
+   26
+  ]
+ },
+ "bed_2x1": {
+  "w": 50,
+  "h": 57,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 31,
+  "label": "ベッド",
+  "group": "家具",
+  "use": {
+   "sleep": "any",
+   "relax": "humanoid"
+  },
+  "spot": "on",
+  "seat": 14
+ },
+ "desk_2x1": {
+  "w": 50,
+  "h": 64,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 38,
+  "label": "机（マグカップあり）",
+  "group": "家具",
+  "use": {
+   "eat": "humanoid",
+   "play": "humanoid"
+  },
+  "spot": "front",
+  "needs_nearby": "chair_1x1",
+  "perch": [
+   31
+  ],
+  "states": {
+   "nomug": {
+    "image": "desk_2x1_nomug",
+    "when": "`mischief` の住人がマグカップを落としたあと。次の朝（5:00）に元にもどる"
+   }
+  }
+ },
+ "chair_1x1": {
+  "w": 34,
+  "h": 50,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 32,
+  "label": "椅子",
+  "group": "家具",
+  "use": {
+   "relax": "humanoid"
+  },
+  "spot": "on",
+  "seat": 17,
+  "perch": [
+   17
+  ]
+ },
+ "bookshelf_2x1": {
+  "w": 50,
+  "h": 90,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 64,
+  "label": "本棚（右奥の壁ぎわ）",
+  "group": "家具",
+  "use": {
+   "play": "humanoid"
+  },
+  "spot": "front",
+  "perch": [
+   62
+  ]
+ },
+ "plant_1x1": {
+  "w": 34,
+  "h": 59,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 41,
+  "label": "観葉植物",
+  "group": "家具",
+  "use": {}
+ },
+ "floor_lamp_1x1": {
+  "w": 34,
+  "h": 83,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 65,
+  "label": "ランプ（明かりがついている）",
+  "group": "家具",
+  "use": {},
+  "states": {
+   "off": {
+    "image": "floor_lamp_1x1_off",
+    "when": "あさ・ひる・ゆうがた。よるだけ明かりをつける"
+   }
+  }
+ },
+ "rug_2x2": {
+  "w": 66,
+  "h": 35,
+  "kind": "furniture",
+  "foot": [
+   2,
+   2
+  ],
+  "H": 1,
+  "label": "ラグ（上に家具を重ねられる）",
+  "group": "家具",
+  "use": {
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 1,
+  "under": true
+ },
+ "catwalk_shelf_wall": {
+  "w": 25,
+  "h": 27,
+  "kind": "wall",
+  "foot": [
+   1,
+   0.4
+  ],
+  "H": 13,
+  "label": "キャットウォーク（壁・高さ約45ドット）",
+  "group": "壁かけ",
+  "use": {},
+  "perch": [
+   13
+  ]
+ },
+ "clock_wall": {
+  "w": 18,
+  "h": 36,
+  "kind": "wall",
+  "foot": [
+   1,
+   0
+  ],
+  "H": 26,
+  "label": "猫耳の時計（壁）",
+  "group": "壁かけ",
+  "use": {}
+ },
+ "picture_wall": {
+  "w": 22,
+  "h": 41,
+  "kind": "wall",
+  "foot": [
+   1.2,
+   0
+  ],
+  "H": 29,
+  "label": "魚の絵（壁）",
+  "group": "壁かけ",
+  "use": {}
+ },
+ "food_bowl_1x1_empty": {
+  "w": 34,
+  "h": 26,
+  "kind": "state",
+  "state_of": "food_bowl_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 8,
+  "label": "ごはん皿（からっぽ）",
+  "group": "家具の状態"
+ },
+ "desk_2x1_nomug": {
+  "w": 50,
+  "h": 64,
+  "kind": "state",
+  "state_of": "desk_2x1",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 38,
+  "label": "机（マグカップを落としたあと）",
+  "group": "家具の状態"
+ },
+ "floor_lamp_1x1_off": {
+  "w": 34,
+  "h": 83,
+  "kind": "state",
+  "state_of": "floor_lamp_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 65,
+  "label": "ランプ（明かりが消えている）",
+  "group": "家具の状態"
+ },
+ "cat_sit": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：おすわり",
+  "group": "見本キャラ"
+ },
+ "cat_loaf": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：香箱座り",
+  "group": "見本キャラ"
+ },
+ "cat_sleep": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：丸まって寝る",
+  "group": "見本キャラ"
+ },
+ "cat_walk_1": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：歩く1",
+  "group": "見本キャラ"
+ },
+ "cat_walk_2": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：歩く2",
+  "group": "見本キャラ"
+ },
+ "cat_stretch": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：伸び",
+  "group": "見本キャラ"
+ },
+ "cat_groom": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラ（マヌルネコ）：毛づくろい",
+  "group": "見本キャラ"
+ },
+ "cat_sit_normal": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラの色ちがい：ふつう",
+  "group": "見本キャラの色ちがい"
+ },
+ "cat_sit_winter": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラの色ちがい：冬毛",
+  "group": "見本キャラの色ちがい"
+ },
+ "cat_sit_summer": {
+  "w": 34,
+  "h": 26,
+  "kind": "character",
+  "anchor": [
+   17,
+   24
+  ],
+  "bubble_at": [
+   14,
+   3
+  ],
+  "label": "見本キャラの色ちがい：夏毛",
+  "group": "見本キャラの色ちがい"
+ },
+ "char_silhouette_human": {
+  "w": 24,
+  "h": 46,
+  "kind": "guide",
+  "anchor": [
+   12,
+   44
+  ],
+  "bubble_at": [
+   10,
+   3
+  ],
+  "label": "人型キャラの大きさの目安（中身はアバターに合わせて描く）",
+  "group": "キャラのきまり"
+ },
+ "character_guide": {
+  "w": 124,
+  "h": 66,
+  "kind": "guide",
+  "label": "キャラの決まり：赤＝足元（anchor）・青＝吹き出しの位置（bubble_at）・点線＝高さ28/44/56ドット",
+  "group": "キャラのきまり"
+ },
+ "bubble_nya": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：鳴く（ニャ）",
+  "group": "吹き出し"
+ },
+ "bubble_zzz": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：寝ている",
+  "group": "吹き出し"
+ },
+ "bubble_dots": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：ひま・考え中",
+  "group": "吹き出し"
+ },
+ "bubble_heart": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：うれしい",
+  "group": "吹き出し"
+ },
+ "bubble_note": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：ごきげん",
+  "group": "吹き出し"
+ },
+ "bubble_angry": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：なですぎ",
+  "group": "吹き出し"
+ },
+ "bubble_fish": {
+  "w": 24,
+  "h": 20,
+  "kind": "bubble",
+  "label": "吹き出し：おなかすいた",
+  "group": "吹き出し"
+ },
+ "icon_food": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：ごはん",
+  "group": "アイコン"
+ },
+ "icon_treat": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：おやつ",
+  "group": "アイコン"
+ },
+ "icon_toy": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：猫じゃらし",
+  "group": "アイコン"
+ },
+ "icon_edit": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：模様替え",
+  "group": "アイコン"
+ },
+ "icon_rotate": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：回転",
+  "group": "アイコン"
+ },
+ "icon_trash": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：削除",
+  "group": "アイコン"
+ },
+ "icon_check": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：決定",
+  "group": "アイコン"
+ },
+ "icon_close": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：閉じる",
+  "group": "アイコン"
+ },
+ "icon_back": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：戻る",
+  "group": "アイコン"
+ },
+ "icon_heart": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：なでる",
+  "group": "アイコン"
+ },
+ "icon_moon": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：眠気・夜",
+  "group": "アイコン"
+ },
+ "icon_sun": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：昼",
+  "group": "アイコン"
+ },
+ "icon_yarn": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：遊びたい",
+  "group": "アイコン"
+ },
+ "icon_paw": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：マヌルネコ",
+  "group": "アイコン"
+ }
+}

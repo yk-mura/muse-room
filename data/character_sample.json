@@ -1,0 +1,100 @@
+{
+ "note": "住人キャラの見本（マヌルネコ）。アバターから作るキャラも、この形で書く。座標はすべてドット（1ドット＝画像の2px）。uses は好きな家具の順番だけ（家具が何に使えるかは assets/manifest.json の use）。乗れる高さは manifest.json の perch。",
+ "characterId": "sample_manul",
+ "species": "マヌルネコ",
+ "build": "creature",
+ "size": {
+  "w": 34,
+  "h": 26
+ },
+ "anchor": [
+  17,
+  24
+ ],
+ "bubble_at": [
+  14,
+  3
+ ],
+ "poses": {
+  "idle": "cat_sit",
+  "walk_1": "cat_walk_1",
+  "walk_2": "cat_walk_2",
+  "sit": "cat_loaf",
+  "sleep": "cat_sleep",
+  "happy": "cat_sit"
+ },
+ "extras": [
+  {
+   "pose": "cat_stretch",
+   "label": "のびをしている"
+  },
+  {
+   "pose": "cat_groom",
+   "label": "けづくろいしている"
+  }
+ ],
+ "variants": [
+  {
+   "id": "normal",
+   "label": "ふつう",
+   "preview": "cat_sit_normal"
+  },
+  {
+   "id": "winter",
+   "label": "ふゆげ",
+   "preview": "cat_sit_winter",
+   "recolor": {
+    "#A89B8D": "#C4B8A8",
+    "#8F8273": "#A99D8D",
+    "#DCD2C4": "#EEE6DA",
+    "#5B4D44": "#6D5F55"
+   }
+  },
+  {
+   "id": "summer",
+   "label": "なつげ",
+   "preview": "cat_sit_summer",
+   "recolor": {
+    "#A89B8D": "#A88F74",
+    "#8F8273": "#8E765E",
+    "#DCD2C4": "#D9C6AC",
+    "#5B4D44": "#5A4636"
+   }
+  }
+ ],
+ "walk_speed": 0.6,
+ "call_bubble": "bubble_nya",
+ "traits": [
+  "nocturnal",
+  "shy",
+  "mischief",
+  "climber"
+ ],
+ "uses": {
+  "eat": [
+   "food_bowl_1x1"
+  ],
+  "sleep": [
+   "cat_bed_1x1",
+   "cardboard_box_1x1",
+   "sofa_2x1"
+  ],
+  "play": [
+   "scratcher_1x1",
+   "cat_tower_1x1",
+   "yarn_ball_1x1"
+  ],
+  "relax": [
+   "sunlight_2x1",
+   "rug_2x2"
+  ],
+  "hide": [
+   "cardboard_box_1x1"
+  ]
+ },
+ "words": {
+  "play_command": "ねこじゃらし",
+  "own_tab": "ねこよう",
+  "icon": "icon_paw"
+ }
+}
