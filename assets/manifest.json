@@ -29,7 +29,12 @@
   "H": 80,
   "label": "床：フローリング",
   "thumb": "flooring_wood_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#E6BE8C",
+  "tags": [
+   "school",
+   "forest"
+  ]
  },
  "flooring_wood_thumb": {
   "w": 66,
@@ -50,7 +55,11 @@
   "H": 80,
   "label": "床：こげちゃの フローリング",
   "thumb": "flooring_darkwood_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#B07E52",
+  "tags": [
+   "cafe"
+  ]
  },
  "flooring_darkwood_thumb": {
   "w": 66,
@@ -71,7 +80,11 @@
   "H": 80,
   "label": "床：たたみ",
   "thumb": "flooring_tatami_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#D3CB84",
+  "tags": [
+   "washitsu"
+  ]
  },
  "flooring_tatami_thumb": {
   "w": 66,
@@ -92,7 +105,11 @@
   "H": 80,
   "label": "床：タイル（クリームと ミント）",
   "thumb": "flooring_check_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#F6ECD8",
+  "tags": [
+   "pink"
+  ]
  },
  "flooring_check_thumb": {
   "w": 66,
@@ -113,7 +130,12 @@
   "H": 80,
   "label": "床：あおい カーペット",
   "thumb": "flooring_carpet_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#8FA9D8",
+  "tags": [
+   "winter",
+   "space"
+  ]
  },
  "flooring_carpet_thumb": {
   "w": 66,
@@ -121,6 +143,106 @@
   "kind": "thumb",
   "thumb_of": "flooring_carpet_8x8",
   "label": "床の みほん：あおい カーペット",
+  "group": "床（ゆか）"
+ },
+ "flooring_sand_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "床：すなはま",
+  "thumb": "flooring_sand_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#EFE0BE",
+  "tags": [
+   "sea"
+  ]
+ },
+ "flooring_sand_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_sand_8x8",
+  "label": "床の みほん：すなはま",
+  "group": "床（ゆか）"
+ },
+ "flooring_flagstone_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "床：いしだたみ",
+  "thumb": "flooring_flagstone_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#5E5C4C",
+  "tags": [
+   "garden"
+  ]
+ },
+ "flooring_flagstone_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_flagstone_8x8",
+  "label": "床の みほん：いしだたみ",
+  "group": "床（ゆか）"
+ },
+ "flooring_diamond_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "床：ダイヤの タイル",
+  "thumb": "flooring_diamond_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#C3C8B0",
+  "tags": [
+   "classic"
+  ]
+ },
+ "flooring_diamond_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_diamond_8x8",
+  "label": "床の みほん：ダイヤの タイル",
+  "group": "床（ゆか）"
+ },
+ "flooring_oldplank_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "床：ひろい こげちゃの いた",
+  "thumb": "flooring_oldplank_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#5E3E2A",
+  "tags": [
+   "cottage"
+  ]
+ },
+ "flooring_oldplank_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_oldplank_8x8",
+  "label": "床の みほん：ひろい こげちゃの いた",
   "group": "床（ゆか）"
  },
  "flooring_stone_8x8": {
@@ -134,7 +256,11 @@
   "H": 80,
   "label": "床：いしの タイル",
   "thumb": "flooring_stone_thumb",
-  "group": "床（ゆか）"
+  "group": "床（ゆか）",
+  "main_color": "#DFD8CB",
+  "tags": [
+   "sea"
+  ]
  },
  "flooring_stone_thumb": {
   "w": 66,
@@ -155,7 +281,8 @@
   "H": 80,
   "label": "かべがみ：ベージュと こしいた",
   "thumb": "wallpaper_beige_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#FAEBD0"
  },
  "wallpaper_beige_thumb": {
   "w": 50,
@@ -176,7 +303,11 @@
   "H": 80,
   "label": "かべがみ：ミントの ストライプ",
   "thumb": "wallpaper_mint_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#C4E6D3",
+  "tags": [
+   "school"
+  ]
  },
  "wallpaper_mint_thumb": {
   "w": 50,
@@ -197,7 +328,11 @@
   "H": 80,
   "label": "かべがみ：ピンクの みずたま",
   "thumb": "wallpaper_pink_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#F6CFCB",
+  "tags": [
+   "pink"
+  ]
  },
  "wallpaper_pink_thumb": {
   "w": 50,
@@ -218,7 +353,11 @@
   "H": 80,
   "label": "かべがみ：れんが",
   "thumb": "wallpaper_brick_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#C4705A",
+  "tags": [
+   "cafe"
+  ]
  },
  "wallpaper_brick_thumb": {
   "w": 50,
@@ -239,7 +378,11 @@
   "H": 80,
   "label": "かべがみ：わしつ（しっくいと はしら）",
   "thumb": "wallpaper_washi_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#e2ddd2",
+  "tags": [
+   "washitsu"
+  ]
  },
  "wallpaper_washi_thumb": {
   "w": 50,
@@ -260,7 +403,11 @@
   "H": 80,
   "label": "かべがみ：よぞらの ほし",
   "thumb": "wallpaper_night_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#3B4470",
+  "tags": [
+   "space"
+  ]
  },
  "wallpaper_night_thumb": {
   "w": 50,
@@ -281,7 +428,12 @@
   "H": 80,
   "label": "かべがみ：ログハウス",
   "thumb": "wallpaper_log_thumb",
-  "group": "かべがみ"
+  "group": "かべがみ",
+  "main_color": "#C48E5A",
+  "tags": [
+   "winter",
+   "forest"
+  ]
  },
  "wallpaper_log_thumb": {
   "w": 50,
@@ -289,6 +441,131 @@
   "kind": "thumb",
   "thumb_of": "wallpaper_log_8x8",
   "label": "かべがみの みほん：ログハウス",
+  "group": "かべがみ"
+ },
+ "wallpaper_garden_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "かべがみ：はなもようの みどり",
+  "thumb": "wallpaper_garden_thumb",
+  "group": "かべがみ",
+  "main_color": "#7E8E68",
+  "tags": [
+   "garden"
+  ]
+ },
+ "wallpaper_garden_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "wallpaper_garden_8x8",
+  "label": "かべがみの みほん：はなもようの みどり",
+  "group": "かべがみ"
+ },
+ "wallpaper_cottage_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "かべがみ：クリームの もようと こしいた",
+  "thumb": "wallpaper_cottage_thumb",
+  "group": "かべがみ",
+  "main_color": "#F4EEE0",
+  "tags": [
+   "cottage"
+  ]
+ },
+ "wallpaper_cottage_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "wallpaper_cottage_8x8",
+  "label": "かべがみの みほん：クリームの もようと こしいた",
+  "group": "かべがみ"
+ },
+ "wallpaper_manor_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "かべがみ：オリーブの やかた",
+  "thumb": "wallpaper_manor_thumb",
+  "group": "かべがみ",
+  "main_color": "#5E6848",
+  "tags": [
+   "classic"
+  ]
+ },
+ "wallpaper_manor_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "wallpaper_manor_8x8",
+  "label": "かべがみの みほん：オリーブの やかた",
+  "group": "かべがみ"
+ },
+ "wallpaper_snow_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "かべがみ：ゆきの もよう",
+  "thumb": "wallpaper_snow_thumb",
+  "group": "かべがみ",
+  "main_color": "#D6E6F0",
+  "tags": [
+   "winter"
+  ]
+ },
+ "wallpaper_snow_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "wallpaper_snow_8x8",
+  "label": "かべがみの みほん：ゆきの もよう",
+  "group": "かべがみ"
+ },
+ "wallpaper_marine_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "かべがみ：マリンの ボーダー",
+  "thumb": "wallpaper_marine_thumb",
+  "group": "かべがみ",
+  "main_color": "#DDF0F4",
+  "tags": [
+   "sea"
+  ]
+ },
+ "wallpaper_marine_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "wallpaper_marine_8x8",
+  "label": "かべがみの みほん：マリンの ボーダー",
   "group": "かべがみ"
  },
  "floor_tile_a_1x1": {
@@ -392,12 +669,27 @@
   "H": 12,
   "label": "猫ベッド",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#C28680": [
+    "main",
+    "#F2A7A0",
+    0.8
+   ]
+  },
   "use": {
    "sleep": "creature",
    "relax": "creature"
   },
   "spot": "on",
-  "seat": 6
+  "seat": 6,
+  "tags": [
+   "pink"
+  ]
  },
  "cat_tower_1x1": {
   "w": 34,
@@ -410,6 +702,18 @@
   "H": 66,
   "label": "キャットタワー（中段28・上段59ドットに乗れる）",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {
    "play": "creature"
   },
@@ -417,6 +721,9 @@
   "perch": [
    28,
    59
+  ],
+  "tags": [
+   "forest"
   ]
  },
  "scratcher_1x1": {
@@ -430,10 +737,20 @@
   "H": 46,
   "label": "爪とぎ",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
   "use": {
    "play": "creature"
   },
-  "spot": "front"
+  "spot": "front",
+  "tags": [
+   "forest"
+  ]
  },
  "cardboard_box_1x1": {
   "w": 34,
@@ -464,6 +781,18 @@
   "H": 8,
   "label": "ごはん皿（中身あり）",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#B36056": [
+    "main",
+    "#E0786C",
+    0.8
+   ]
+  },
   "use": {
    "eat": "creature"
   },
@@ -502,6 +831,23 @@
   "H": 10,
   "label": "猫トイレ",
   "group": "家具",
+  "tint": {
+   "#B9A3E0": [
+    "sub",
+    "#B9A3E0",
+    1
+   ],
+   "#9F8CC1": [
+    "sub",
+    "#B9A3E0",
+    0.86
+   ],
+   "#8575A1": [
+    "sub",
+    "#B9A3E0",
+    0.72
+   ]
+  },
   "use": {
    "toilet": "creature"
   },
@@ -519,6 +865,18 @@
   "H": 10,
   "label": "毛糸玉",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#D9807A": [
+    "main",
+    "#D9807A",
+    1
+   ]
+  },
   "use": {
    "play": "any"
   },
@@ -535,6 +893,53 @@
   "H": 29,
   "label": "ソファ（座面12・背もたれ26ドット）",
   "group": "家具",
+  "tint": {
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ],
+   "#8ECCFB": [
+    "sub",
+    "#7FB6E0",
+    1.12
+   ],
+   "#6D9DC1": [
+    "sub",
+    "#7FB6E0",
+    0.86
+   ],
+   "#5B83A1": [
+    "sub",
+    "#7FB6E0",
+    0.72
+   ],
+   "#FFBBB3": [
+    "main",
+    "#F2A7A0",
+    1.12
+   ],
+   "#D0908A": [
+    "main",
+    "#F2A7A0",
+    0.86
+   ],
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#AE7873": [
+    "main",
+    "#F2A7A0",
+    0.72
+   ],
+   "#6692B3": [
+    "sub",
+    "#7FB6E0",
+    0.8
+   ]
+  },
   "use": {
    "sleep": "any",
    "relax": "any"
@@ -543,6 +948,9 @@
   "seat": 12,
   "perch": [
    26
+  ],
+  "tags": [
+   "cafe"
   ]
  },
  "bed_2x1": {
@@ -556,12 +964,42 @@
   "H": 31,
   "label": "ベッド",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#E58F88": [
+    "main",
+    "#E58F88",
+    1
+   ],
+   "#FFBBB3": [
+    "main",
+    "#F2A7A0",
+    1.12
+   ],
+   "#D0908A": [
+    "main",
+    "#F2A7A0",
+    0.86
+   ],
+   "#AE7873": [
+    "main",
+    "#F2A7A0",
+    0.72
+   ]
+  },
   "use": {
    "sleep": "any",
    "relax": "humanoid"
   },
   "spot": "on",
-  "seat": 14
+  "seat": 14,
+  "tags": [
+   "pink"
+  ]
  },
  "desk_2x1": {
   "w": 50,
@@ -574,6 +1012,28 @@
   "H": 38,
   "label": "机（マグカップあり）",
   "group": "家具",
+  "tint": {
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#A0E8C5": [
+    "sub",
+    "#8FCFB0",
+    1.12
+   ],
+   "#7BB297": [
+    "sub",
+    "#8FCFB0",
+    0.86
+   ],
+   "#67957F": [
+    "sub",
+    "#8FCFB0",
+    0.72
+   ]
+  },
   "use": {
    "eat": "humanoid",
    "play": "humanoid"
@@ -588,7 +1048,10 @@
     "image": "desk_2x1_nomug",
     "when": "`mischief` の住人がマグカップを落としたあと。次の朝（5:00）に元にもどる"
    }
-  }
+  },
+  "tags": [
+   "school"
+  ]
  },
  "chair_1x1": {
   "w": 34,
@@ -601,6 +1064,13 @@
   "H": 32,
   "label": "椅子",
   "group": "家具",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
   "use": {
    "relax": "humanoid"
   },
@@ -608,6 +1078,9 @@
   "seat": 17,
   "perch": [
    17
+  ],
+  "tags": [
+   "school"
   ]
  },
  "bookshelf_2x1": {
@@ -621,12 +1094,78 @@
   "H": 64,
   "label": "本棚（右奥の壁ぎわ）",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ],
+   "#B36056": [
+    "main",
+    "#E0786C",
+    0.8
+   ],
+   "#6692B3": [
+    "sub",
+    "#7FB6E0",
+    0.8
+   ],
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#72A68D": [
+    "sub",
+    "#8FCFB0",
+    0.8
+   ],
+   "#B9A3E0": [
+    "sub",
+    "#B9A3E0",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ],
+   "#9482B3": [
+    "sub",
+    "#B9A3E0",
+    0.8
+   ],
+   "#C6A655": [
+    "accent",
+    "#F7D06A",
+    0.8
+   ],
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#C28680": [
+    "main",
+    "#F2A7A0",
+    0.8
+   ]
+  },
   "use": {
    "play": "humanoid"
   },
   "spot": "front",
   "perch": [
    62
+  ],
+  "tags": [
+   "school",
+   "classic"
   ]
  },
  "plant_1x1": {
@@ -640,7 +1179,13 @@
   "H": 41,
   "label": "観葉植物",
   "group": "家具",
-  "use": {}
+  "use": {},
+  "tags": [
+   "washitsu",
+   "cafe",
+   "forest",
+   "garden"
+  ]
  },
  "floor_lamp_1x1": {
   "w": 34,
@@ -660,7 +1205,10 @@
     "image": "floor_lamp_1x1_off",
     "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
    }
-  }
+  },
+  "tags": [
+   "space"
+  ]
  },
  "rug_2x2": {
   "w": 66,
@@ -673,6 +1221,28 @@
   "H": 1,
   "label": "ラグ（上に家具を重ねられる）",
   "group": "家具",
+  "tint": {
+   "#9C84CC": [
+    "sub",
+    "#9C84CC",
+    1
+   ],
+   "#B9A3E0": [
+    "sub",
+    "#B9A3E0",
+    1
+   ],
+   "#C7B4E8": [
+    "sub",
+    "#C7B4E8",
+    1
+   ],
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
   "use": {
    "relax": "any"
   },
@@ -715,6 +1285,10 @@
   "mount": [
    30,
    54
+  ],
+  "tags": [
+   "school",
+   "cafe"
   ]
  },
  "picture_wall": {
@@ -728,10 +1302,20 @@
   "H": 29,
   "label": "魚の絵（壁）",
   "group": "壁かけ",
+  "tint": {
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ]
+  },
   "use": {},
   "mount": [
    30,
    51
+  ],
+  "tags": [
+   "cafe"
   ]
  },
  "window_double_wall": {
@@ -745,11 +1329,26 @@
   "H": 50,
   "label": "窓（ピンクの カーテン）",
   "group": "窓・ドア",
+  "tint": {
+   "#D98A86": [
+    "main",
+    "#D98A86",
+    1
+   ],
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
   "use": {},
   "window": true,
   "mount": [
    24,
    24
+  ],
+  "tags": [
+   "school"
   ]
  },
  "window_single_wall": {
@@ -768,6 +1367,9 @@
   "mount": [
    33,
    33
+  ],
+  "tags": [
+   "washitsu"
   ]
  },
  "window_round_wall": {
@@ -786,6 +1388,11 @@
   "mount": [
    38,
    38
+  ],
+  "tags": [
+   "winter",
+   "sea",
+   "pink"
   ]
  },
  "window_tall_wall": {
@@ -799,11 +1406,27 @@
   "H": 66,
   "label": "おおきな まどべ（あおい カーテン）",
   "group": "窓・ドア",
+  "tint": {
+   "#7C9FCC": [
+    "sub",
+    "#7C9FCC",
+    1
+   ],
+   "#9DBBE3": [
+    "sub",
+    "#9DBBE3",
+    1
+   ]
+  },
   "use": {},
   "window": true,
   "mount": [
    6,
    6
+  ],
+  "tags": [
+   "forest",
+   "space"
   ]
  },
  "door_wood_wall": {
@@ -817,11 +1440,21 @@
   "H": 50,
   "label": "ドア（き）",
   "group": "窓・ドア",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {},
   "door": true,
   "mount": [
    0,
    0
+  ],
+  "tags": [
+   "washitsu"
   ]
  },
  "door_white_wall": {
@@ -835,11 +1468,21 @@
   "H": 50,
   "label": "ドア（しろ・まどつき）",
   "group": "窓・ドア",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
   "use": {},
   "door": true,
   "mount": [
    0,
    0
+  ],
+  "tags": [
+   "school"
   ]
  },
  "door_arch_wall": {
@@ -853,11 +1496,21 @@
   "H": 54,
   "label": "ドア（みどり・アーチ）",
   "group": "窓・ドア",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {},
   "door": true,
   "mount": [
    0,
    0
+  ],
+  "tags": [
+   "cafe"
   ]
  },
  "shelf_plant_wall": {
@@ -871,10 +1524,21 @@
   "H": 22,
   "label": "かべの たな（はちうえ）",
   "group": "壁かけ",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
   "use": {},
   "mount": [
    28,
    56
+  ],
+  "tags": [
+   "cafe",
+   "forest"
   ]
  },
  "mirror_wall": {
@@ -888,10 +1552,20 @@
   "H": 32,
   "label": "かがみ",
   "group": "壁かけ",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
   "use": {},
   "mount": [
    28,
    46
+  ],
+  "tags": [
+   "pink"
   ]
  },
  "poster_wall": {
@@ -905,10 +1579,25 @@
   "H": 30,
   "label": "ねこの ポスター",
   "group": "壁かけ",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {},
   "mount": [
    28,
    48
+  ],
+  "tags": [
+   "school"
   ]
  },
  "wall_light_wall": {
@@ -933,7 +1622,10 @@
     "image": "wall_light_wall_off",
     "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
    }
-  }
+  },
+  "tags": [
+   "cafe"
+  ]
  },
  "kotatsu_2x2": {
   "w": 66,
@@ -946,6 +1638,33 @@
   "H": 22,
   "label": "こたつ（みかんつき）",
   "group": "家具",
+  "tint": {
+   "#FD9B8D": [
+    "main",
+    "#E28A7E",
+    1.12
+   ],
+   "#E28A7E": [
+    "main",
+    "#E28A7E",
+    1
+   ],
+   "#BB675D": [
+    "main",
+    "#D9786C",
+    0.86
+   ],
+   "#9C564E": [
+    "main",
+    "#D9786C",
+    0.72
+   ],
+   "#C4665B": [
+    "main",
+    "#C4665B",
+    1
+   ]
+  },
   "use": {
    "sleep": "any",
    "relax": "any"
@@ -953,6 +1672,10 @@
   "spot": "front",
   "perch": [
    14
+  ],
+  "tags": [
+   "winter",
+   "washitsu"
   ]
  },
  "zabuton_1x1": {
@@ -966,12 +1689,42 @@
   "H": 6,
   "label": "ざぶとん",
   "group": "家具",
+  "tint": {
+   "#D97079": [
+    "main",
+    "#D97079",
+    1
+   ],
+   "#F37D88": [
+    "main",
+    "#D97079",
+    1.12
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ],
+   "#AD535B": [
+    "main",
+    "#C9606A",
+    0.86
+   ],
+   "#91454C": [
+    "main",
+    "#C9606A",
+    0.72
+   ]
+  },
   "use": {
    "relax": "any",
    "sleep": "creature"
   },
   "spot": "on",
-  "seat": 3
+  "seat": 3,
+  "tags": [
+   "washitsu"
+  ]
  },
  "low_table_1x1": {
   "w": 34,
@@ -987,6 +1740,10 @@
   "use": {},
   "perch": [
    12
+  ],
+  "tags": [
+   "washitsu",
+   "cafe"
   ]
  },
  "armchair_1x1": {
@@ -1000,6 +1757,28 @@
   "H": 30,
   "label": "ひとりがけ ソファ（座面12）",
   "group": "家具",
+  "tint": {
+   "#FFB3CA": [
+    "main",
+    "#E8A0B4",
+    1.12
+   ],
+   "#E8A0B4": [
+    "main",
+    "#E8A0B4",
+    1
+   ],
+   "#C88A9B": [
+    "main",
+    "#E8A0B4",
+    0.86
+   ],
+   "#A77382": [
+    "main",
+    "#E8A0B4",
+    0.72
+   ]
+  },
   "use": {
    "relax": "any",
    "sleep": "creature"
@@ -1008,6 +1787,11 @@
   "seat": 12,
   "perch": [
    27
+  ],
+  "tags": [
+   "winter",
+   "cafe",
+   "pink"
   ]
  },
  "beanbag_1x1": {
@@ -1021,12 +1805,38 @@
   "H": 18,
   "label": "ビーズクッション",
   "group": "家具",
+  "tint": {
+   "#F2C14E": [
+    "accent",
+    "#F2C14E",
+    1
+   ],
+   "#C29A3E": [
+    "accent",
+    "#F2C14E",
+    0.8
+   ],
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {
    "sleep": "any",
    "relax": "any"
   },
   "spot": "on",
-  "seat": 9
+  "seat": 9,
+  "tags": [
+   "sea",
+   "space"
+  ]
  },
  "chest_2x1": {
   "w": 50,
@@ -1039,6 +1849,13 @@
   "H": 44,
   "label": "たんす",
   "group": "家具",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {},
   "perch": [
    42
@@ -1061,6 +1878,9 @@
   "spot": "front",
   "perch": [
    12
+  ],
+  "tags": [
+   "space"
   ]
  },
  "aquarium_1x1": {
@@ -1074,10 +1894,20 @@
   "H": 40,
   "label": "すいそう（さかな）",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ]
+  },
   "use": {
    "play": "creature"
   },
-  "spot": "front"
+  "spot": "front",
+  "tags": [
+   "sea"
+  ]
  },
  "cat_tunnel_2x1": {
   "w": 50,
@@ -1090,6 +1920,18 @@
   "H": 15,
   "label": "ねこトンネル",
   "group": "家具",
+  "tint": {
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#6FB494": [
+    "sub",
+    "#6FB494",
+    1
+   ]
+  },
   "use": {
    "hide": "creature",
    "play": "creature"
@@ -1113,7 +1955,12 @@
    "relax": "creature"
   },
   "spot": "in",
-  "seat": 3
+  "seat": 3,
+  "tags": [
+   "winter",
+   "washitsu",
+   "forest"
+  ]
  },
  "heater_1x1": {
   "w": 34,
@@ -1129,7 +1976,10 @@
   "use": {
    "relax": "any"
   },
-  "spot": "front"
+  "spot": "front",
+  "tags": [
+   "winter"
+  ]
  },
  "xmas_tree_1x1": {
   "w": 34,
@@ -1142,6 +1992,43 @@
   "H": 56,
   "label": "クリスマスツリー（明かりがついている）",
   "group": "家具",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ],
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ],
+   "#B9A3E0": [
+    "sub",
+    "#B9A3E0",
+    1
+   ],
+   "#C1675D": [
+    "main",
+    "#E0786C",
+    0.86
+   ],
+   "#FB8679": [
+    "main",
+    "#E0786C",
+    1.12
+   ],
+   "#A1564E": [
+    "main",
+    "#E0786C",
+    0.72
+   ]
+  },
   "use": {},
   "light": true,
   "states": {
@@ -1149,7 +2036,10 @@
     "image": "xmas_tree_1x1_off",
     "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
    }
-  }
+  },
+  "tags": [
+   "winter"
+  ]
  },
  "cactus_1x1": {
   "w": 34,
@@ -1162,7 +2052,17 @@
   "H": 32,
   "label": "サボテン",
   "group": "家具",
-  "use": {}
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  },
+  "use": {},
+  "tags": [
+   "forest"
+  ]
  },
  "piano_2x1": {
   "w": 50,
@@ -1175,12 +2075,22 @@
   "H": 44,
   "label": "ピアノ",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ]
+  },
   "use": {
    "play": "humanoid"
   },
   "spot": "front",
   "perch": [
    42
+  ],
+  "tags": [
+   "school"
   ]
  },
  "round_rug_2x2": {
@@ -1194,12 +2104,34 @@
   "H": 1,
   "label": "まるい ラグ（上に家具を重ねられる）",
   "group": "家具",
+  "tint": {
+   "#5FAE8A": [
+    "sub",
+    "#5FAE8A",
+    1
+   ],
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#B9E2CC": [
+    "sub",
+    "#B9E2CC",
+    1
+   ]
+  },
   "use": {
    "relax": "any"
   },
   "spot": "on",
   "seat": 1,
-  "under": true
+  "under": true,
+  "tags": [
+   "sea",
+   "cottage",
+   "pink"
+  ]
  },
  "mat_1x1": {
   "w": 34,
@@ -1212,12 +2144,23 @@
   "H": 1,
   "label": "マット（上に家具を重ねられる）",
   "group": "家具",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
   "use": {
    "relax": "any"
   },
   "spot": "on",
   "seat": 1,
-  "under": true
+  "under": true,
+  "tags": [
+   "winter",
+   "sea"
+  ]
  },
  "color_box_1x1": {
   "w": 34,
@@ -1230,9 +2173,24 @@
   "H": 32,
   "label": "カラーボックス",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ]
+  },
   "use": {},
   "perch": [
    30
+  ],
+  "tags": [
+   "school"
   ]
  },
  "table_lamp_1x1": {
@@ -1256,7 +2214,11 @@
     "image": "table_lamp_1x1_off",
     "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
    }
-  }
+  },
+  "tags": [
+   "cafe",
+   "space"
+  ]
  },
  "cat_house_1x1": {
   "w": 34,
@@ -1269,12 +2231,775 @@
   "H": 30,
   "label": "ねこハウス",
   "group": "家具",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#F4C2BC": [
+    "main",
+    "#F4C2BC",
+    1
+   ],
+   "#D0908A": [
+    "main",
+    "#F2A7A0",
+    0.86
+   ],
+   "#AE7873": [
+    "main",
+    "#F2A7A0",
+    0.72
+   ]
+  },
   "use": {
    "sleep": "creature",
    "hide": "creature"
   },
   "spot": "in",
-  "seat": 2
+  "seat": 2,
+  "tags": [
+   "forest",
+   "pink"
+  ]
+ },
+ "bathtub_2x1": {
+  "w": 50,
+  "h": 48,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 22,
+  "label": "あしつきの バスタブ",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ],
+   "#BB8D38": [
+    "accent",
+    "#D9A441",
+    0.86
+   ],
+   "#9C762F": [
+    "accent",
+    "#D9A441",
+    0.72
+   ]
+  },
+  "use": {
+   "hide": "creature",
+   "relax": "creature"
+  },
+  "spot": "in",
+  "seat": 4,
+  "tags": [
+   "garden"
+  ]
+ },
+ "toilet_1x1": {
+  "w": 34,
+  "h": 50,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 32,
+  "label": "トイレ",
+  "group": "家具",
+  "use": {
+   "toilet": "humanoid"
+  },
+  "spot": "front"
+ },
+ "washstand_1x1": {
+  "w": 34,
+  "h": 60,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 42,
+  "label": "せんめんだい",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {},
+  "perch": [
+   27
+  ],
+  "tags": [
+   "garden"
+  ]
+ },
+ "fig_tree_1x1": {
+  "w": 34,
+  "h": 94,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 76,
+  "label": "おおきな かんようしょくぶつ",
+  "group": "家具",
+  "use": {},
+  "tags": [
+   "garden",
+   "classic"
+  ]
+ },
+ "monstera_1x1": {
+  "w": 34,
+  "h": 62,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 44,
+  "label": "モンステラ",
+  "group": "家具",
+  "use": {},
+  "tags": [
+   "garden"
+  ]
+ },
+ "plant_stand_1x1": {
+  "w": 34,
+  "h": 64,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 46,
+  "label": "はちうえの だい",
+  "group": "家具",
+  "use": {},
+  "perch": [
+   12
+  ],
+  "tags": [
+   "garden"
+  ]
+ },
+ "flower_rug_2x2": {
+  "w": 66,
+  "h": 35,
+  "kind": "furniture",
+  "foot": [
+   2,
+   2
+  ],
+  "H": 1,
+  "label": "はなの ラグ（上に家具を重ねられる）",
+  "group": "家具",
+  "use": {
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 1,
+  "under": true,
+  "tags": [
+   "garden"
+  ]
+ },
+ "classic_rug_2x2": {
+  "w": 66,
+  "h": 35,
+  "kind": "furniture",
+  "foot": [
+   2,
+   2
+  ],
+  "H": 1,
+  "label": "クラシックな まるい ラグ（上に家具を重ねられる）",
+  "group": "家具",
+  "use": {
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 1,
+  "under": true,
+  "tags": [
+   "classic"
+  ]
+ },
+ "ladder_shelf_1x1": {
+  "w": 34,
+  "h": 84,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 66,
+  "label": "はしごの たな",
+  "group": "家具",
+  "use": {},
+  "tags": [
+   "garden"
+  ]
+ },
+ "laundry_basket_1x1": {
+  "w": 34,
+  "h": 38,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 20,
+  "label": "せんたくかご",
+  "group": "家具",
+  "use": {
+   "sleep": "creature",
+   "relax": "creature"
+  },
+  "spot": "in",
+  "seat": 8,
+  "tags": [
+   "garden"
+  ]
+ },
+ "fireplace_2x1": {
+  "w": 50,
+  "h": 76,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 50,
+  "label": "だんろ（火が ついている）",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
+  "use": {
+   "relax": "any"
+  },
+  "spot": "front",
+  "light": true,
+  "perch": [
+   44
+  ],
+  "states": {
+   "off": {
+    "image": "fireplace_2x1_off",
+    "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
+   }
+  },
+  "tags": [
+   "classic"
+  ]
+ },
+ "chesterfield_2x1": {
+  "w": 50,
+  "h": 52,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 26,
+  "label": "みどりの ソファ",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {
+   "sleep": "any",
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 11,
+  "perch": [
+   23
+  ],
+  "tags": [
+   "classic"
+  ]
+ },
+ "wingback_1x1": {
+  "w": 34,
+  "h": 52,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 34,
+  "label": "ウイングチェア",
+  "group": "家具",
+  "use": {
+   "relax": "any",
+   "sleep": "creature"
+  },
+  "spot": "on",
+  "seat": 14,
+  "tags": [
+   "cottage",
+   "classic"
+  ]
+ },
+ "pedestal_table_1x1": {
+  "w": 34,
+  "h": 58,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 40,
+  "label": "まるテーブルと はな",
+  "group": "家具",
+  "use": {},
+  "perch": [
+   21
+  ],
+  "tags": [
+   "classic"
+  ]
+ },
+ "writing_desk_2x1": {
+  "w": 50,
+  "h": 70,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 44,
+  "label": "ライティングデスク",
+  "group": "家具",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ],
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {
+   "play": "humanoid"
+  },
+  "spot": "front",
+  "perch": [
+   30
+  ],
+  "tags": [
+   "cottage"
+  ]
+ },
+ "tea_table_2x1": {
+  "w": 50,
+  "h": 60,
+  "kind": "furniture",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 34,
+  "label": "ティーテーブル",
+  "group": "家具",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ],
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {
+   "eat": "humanoid"
+  },
+  "spot": "front",
+  "perch": [
+   22
+  ],
+  "tags": [
+   "cottage"
+  ]
+ },
+ "gingham_chair_1x1": {
+  "w": 34,
+  "h": 48,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 30,
+  "label": "ギンガムの いす",
+  "group": "家具",
+  "use": {
+   "relax": "humanoid"
+  },
+  "spot": "on",
+  "seat": 16,
+  "tags": [
+   "cottage"
+  ]
+ },
+ "bust_1x1": {
+  "w": 34,
+  "h": 68,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 50,
+  "label": "せっこうぞう",
+  "group": "家具",
+  "use": {},
+  "tags": [
+   "classic"
+  ]
+ },
+ "gramophone_1x1": {
+  "w": 34,
+  "h": 64,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 46,
+  "label": "ちくおんき",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {
+   "play": "humanoid"
+  },
+  "spot": "front",
+  "perch": [
+   24
+  ],
+  "tags": [
+   "classic"
+  ]
+ },
+ "grandfather_clock_1x1": {
+  "w": 34,
+  "h": 96,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 78,
+  "label": "はしらどけい",
+  "group": "家具",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {},
+  "tags": [
+   "classic"
+  ]
+ },
+ "tiffany_lamp_1x1": {
+  "w": 34,
+  "h": 56,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 38,
+  "label": "ステンドグラスの ランプ（明かりがついている）",
+  "group": "家具",
+  "use": {},
+  "light": true,
+  "states": {
+   "off": {
+    "image": "tiffany_lamp_1x1_off",
+    "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
+   }
+  },
+  "tags": [
+   "classic"
+  ]
+ },
+ "book_stack_1x1": {
+  "w": 34,
+  "h": 36,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 18,
+  "label": "ほんの やま",
+  "group": "家具",
+  "use": {
+   "play": "humanoid"
+  },
+  "spot": "front",
+  "perch": [
+   16
+  ],
+  "tags": [
+   "cottage",
+   "classic"
+  ]
+ },
+ "round_cushion_1x1": {
+  "w": 34,
+  "h": 28,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 10,
+  "label": "まるい クッション",
+  "group": "家具",
+  "use": {
+   "sleep": "creature",
+   "relax": "any"
+  },
+  "spot": "on",
+  "seat": 5,
+  "tags": [
+   "garden",
+   "cottage"
+  ]
+ },
+ "lace_window_wall": {
+  "w": 52,
+  "h": 85,
+  "kind": "wall",
+  "foot": [
+   2.8,
+   0.3
+  ],
+  "H": 58,
+  "label": "まどと しろい カーテン",
+  "group": "窓・ドア",
+  "use": {},
+  "window": true,
+  "mount": [
+   16,
+   16
+  ],
+  "tags": [
+   "garden",
+   "cottage"
+  ]
+ },
+ "portrait_wall": {
+  "w": 18,
+  "h": 46,
+  "kind": "wall",
+  "foot": [
+   1,
+   0
+  ],
+  "H": 36,
+  "label": "しょうぞうが",
+  "group": "壁かけ",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {},
+  "mount": [
+   28,
+   56
+  ],
+  "tags": [
+   "classic"
+  ]
+ },
+ "garland_wall": {
+  "w": 41,
+  "h": 32,
+  "kind": "wall",
+  "foot": [
+   2.4,
+   0
+  ],
+  "H": 10,
+  "label": "ガーランドライト（明かりがついている）",
+  "group": "壁かけ",
+  "tint": {
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
+  "use": {},
+  "light": true,
+  "mount": [
+   56,
+   68
+  ],
+  "states": {
+   "off": {
+    "image": "garland_wall_off",
+    "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
+   }
+  },
+  "tags": [
+   "garden"
+  ]
+ },
+ "rosette_wall": {
+  "w": 12,
+  "h": 31,
+  "kind": "wall",
+  "foot": [
+   0.6,
+   0
+  ],
+  "H": 24,
+  "label": "リボンの かざり",
+  "group": "壁かけ",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {},
+  "mount": [
+   30,
+   52
+  ],
+  "tags": [
+   "cottage"
+  ]
+ },
+ "book_wall": {
+  "w": 30,
+  "h": 42,
+  "kind": "wall",
+  "foot": [
+   1.4,
+   0.3
+  ],
+  "H": 26,
+  "label": "かべの ほんだな",
+  "group": "壁かけ",
+  "tint": {
+   "#9C84CC": [
+    "sub",
+    "#9C84CC",
+    1
+   ],
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  },
+  "use": {},
+  "perch": [
+   10,
+   24
+  ],
+  "mount": [
+   26,
+   50
+  ],
+  "tags": [
+   "cottage"
+  ]
+ },
+ "shutter_mirror_wall": {
+  "w": 25,
+  "h": 54,
+  "kind": "wall",
+  "foot": [
+   1.4,
+   0
+  ],
+  "H": 40,
+  "label": "よろいどの かがみ",
+  "group": "壁かけ",
+  "use": {},
+  "mount": [
+   26,
+   38
+  ],
+  "tags": [
+   "cottage"
+  ]
+ },
+ "ivy_shelf_wall": {
+  "w": 30,
+  "h": 42,
+  "kind": "wall",
+  "foot": [
+   1.4,
+   0.3
+  ],
+  "H": 26,
+  "label": "つたの たな",
+  "group": "壁かけ",
+  "use": {},
+  "perch": [
+   20
+  ],
+  "mount": [
+   30,
+   52
+  ],
+  "tags": [
+   "garden"
+  ]
  },
  "food_bowl_1x1_empty": {
   "w": 34,
@@ -1287,7 +3012,29 @@
   ],
   "H": 8,
   "label": "ごはん皿（からっぽ）",
-  "group": "家具の状態"
+  "group": "家具の状態",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#A1564E": [
+    "main",
+    "#E0786C",
+    0.72
+   ],
+   "#BE665C": [
+    "main",
+    "#E0786C",
+    0.85
+   ],
+   "#B36056": [
+    "main",
+    "#E0786C",
+    0.8
+   ]
+  }
  },
  "desk_2x1_nomug": {
   "w": 50,
@@ -1300,7 +3047,29 @@
   ],
   "H": 38,
   "label": "机（マグカップを落としたあと）",
-  "group": "家具の状態"
+  "group": "家具の状態",
+  "tint": {
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#A0E8C5": [
+    "sub",
+    "#8FCFB0",
+    1.12
+   ],
+   "#7BB297": [
+    "sub",
+    "#8FCFB0",
+    0.86
+   ],
+   "#67957F": [
+    "sub",
+    "#8FCFB0",
+    0.72
+   ]
+  }
  },
  "floor_lamp_1x1_off": {
   "w": 34,
@@ -1326,7 +3095,49 @@
   ],
   "H": 56,
   "label": "クリスマスツリー（明かりが消えている）",
-  "group": "家具の状態"
+  "group": "家具の状態",
+  "tint": {
+   "#B99C50": [
+    "accent",
+    "#F7D06A",
+    0.75
+   ],
+   "#A85A51": [
+    "main",
+    "#E0786C",
+    0.75
+   ],
+   "#5F89A8": [
+    "sub",
+    "#7FB6E0",
+    0.75
+   ],
+   "#8B7AA8": [
+    "sub",
+    "#B9A3E0",
+    0.75
+   ],
+   "#C1675D": [
+    "main",
+    "#E0786C",
+    0.86
+   ],
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#FB8679": [
+    "main",
+    "#E0786C",
+    1.12
+   ],
+   "#A1564E": [
+    "main",
+    "#E0786C",
+    0.72
+   ]
+  }
  },
  "table_lamp_1x1_off": {
   "w": 34,
@@ -1352,6 +3163,52 @@
   ],
   "H": 20,
   "label": "かべの ライト（明かりが消えている）",
+  "group": "家具の状態"
+ },
+ "fireplace_2x1_off": {
+  "w": 50,
+  "h": 76,
+  "kind": "state",
+  "state_of": "fireplace_2x1",
+  "foot": [
+   2,
+   1
+  ],
+  "H": 50,
+  "label": "だんろ（火が きえている）",
+  "group": "家具の状態",
+  "tint": {
+   "#D9A441": [
+    "accent",
+    "#D9A441",
+    1
+   ]
+  }
+ },
+ "tiffany_lamp_1x1_off": {
+  "w": 34,
+  "h": 56,
+  "kind": "state",
+  "state_of": "tiffany_lamp_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 38,
+  "label": "ステンドグラスの ランプ（明かりが消えている）",
+  "group": "家具の状態"
+ },
+ "garland_wall_off": {
+  "w": 41,
+  "h": 32,
+  "kind": "state",
+  "state_of": "garland_wall",
+  "foot": [
+   2.4,
+   0
+  ],
+  "H": 10,
+  "label": "ガーランドライト（明かりが消えている）",
   "group": "家具の状態"
  },
  "cat_sit": {

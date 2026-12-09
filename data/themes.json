@@ -1,0 +1,1156 @@
+{
+ "note": "はじめての へやを アバターの ふんいきに あわせる ための テーマ。Muse は アバターの なまえ・せつめい・見た目から テーマを 1つ えらぶ（words は 目安）。えらべなければ data/start_room.json。room は かべがみと 床、furniture は 置きかた（start_room.json と おなじ 書きかた）。my_ で はじまる ものは オーダー家具で、Muse が orders の 考え（idea）から 設計図を 書いて いっしょに とどける（とどかなければ その家具は おかない）。置く ときは 4-2 の きまりで たしかめる。くわしくは MUSE.md「1-9. テーマの へや」",
+ "rules": {
+  "max_furniture": 10,
+  "max_wall": 5,
+  "required": {
+   "eat": "food_bowl_1x1",
+   "sleep": {
+    "creature": "cat_bed_1x1",
+    "humanoid": "bed_2x1"
+   },
+   "play": {
+    "creature": "yarn_ball_1x1",
+    "humanoid": "yarn_ball_1x1"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "winter",
+   "label": "ふゆ・ゆき",
+   "words": [
+    "ゆき",
+    "ふゆ",
+    "雪",
+    "冬",
+    "こおり",
+    "氷",
+    "ペンギン",
+    "しろくま",
+    "スノー",
+    "snow",
+    "winter",
+    "ice"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_snow_8x8",
+    "flooring": "flooring_carpet_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_double_wall",
+     "a": 2.6,
+     "b": 0,
+     "z": 24
+    },
+    {
+     "name": "my_icicles_wall",
+     "a": 5.7,
+     "b": 0,
+     "z": 54
+    },
+    {
+     "name": "window_round_wall",
+     "a": 0,
+     "b": 1.5,
+     "z": 38,
+     "dir": "left"
+    },
+    {
+     "name": "door_wood_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "kotatsu_2x2",
+     "a": 4,
+     "b": 4
+    },
+    {
+     "name": "heater_1x1",
+     "a": 1,
+     "b": 5
+    },
+    {
+     "name": "basket_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 2
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 2,
+     "b": 6
+    },
+    {
+     "name": "xmas_tree_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "my_snowman_cushion",
+     "a": 6,
+     "b": 6
+    }
+   ],
+   "orders": [
+    {
+     "idea": "かまくら",
+     "sample": "my_kamakura"
+    },
+    {
+     "idea": "ゆきだるまの クッション",
+     "sample": "my_snowman_cushion"
+    },
+    {
+     "idea": "つらら",
+     "sample": "my_icicles_wall"
+    }
+   ]
+  },
+  {
+   "id": "school",
+   "label": "がっこう",
+   "words": [
+    "がっこう",
+    "学校",
+    "学生",
+    "がくせい",
+    "せいと",
+    "生徒",
+    "制服",
+    "せいふく",
+    "ランドセル",
+    "せんせい",
+    "先生",
+    "school",
+    "student"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_mint_8x8",
+    "flooring": "flooring_wood_8x8"
+   },
+   "furniture": [
+    {
+     "name": "my_blackboard_wall",
+     "a": 2.5,
+     "b": 0,
+     "z": 26
+    },
+    {
+     "name": "clock_wall",
+     "a": 5.5,
+     "b": 0,
+     "z": 44
+    },
+    {
+     "name": "window_double_wall",
+     "a": 0,
+     "b": 0.6,
+     "z": 24,
+     "dir": "left"
+    },
+    {
+     "name": "door_white_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "desk_2x1",
+     "a": 3,
+     "b": 1
+    },
+    {
+     "name": "chair_1x1",
+     "a": 3,
+     "b": 2
+    },
+    {
+     "name": "bookshelf_2x1",
+     "a": 6,
+     "b": 0
+    },
+    {
+     "name": "my_randoseru",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "cat_bed_1x1",
+     "a": 1,
+     "b": 4
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 4
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 5,
+     "b": 6
+    },
+    {
+     "name": "color_box_1x1",
+     "a": 0,
+     "b": 7
+    }
+   ],
+   "orders": [
+    {
+     "idea": "こくばん",
+     "sample": "my_blackboard_wall"
+    },
+    {
+     "idea": "ランドセル",
+     "sample": "my_randoseru"
+    },
+    {
+     "idea": "がっこうの つくえ"
+    }
+   ]
+  },
+  {
+   "id": "washitsu",
+   "label": "わしつ",
+   "words": [
+    "わしつ",
+    "和室",
+    "和風",
+    "きもの",
+    "着物",
+    "にんじゃ",
+    "忍者",
+    "さむらい",
+    "侍",
+    "ゆかた",
+    "浴衣",
+    "おちゃ",
+    "japan"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_washi_8x8",
+    "flooring": "flooring_tatami_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_single_wall",
+     "a": 2,
+     "b": 0,
+     "z": 33
+    },
+    {
+     "name": "picture_wall",
+     "a": 5,
+     "b": 0,
+     "z": 36
+    },
+    {
+     "name": "door_wood_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "kotatsu_2x2",
+     "a": 4,
+     "b": 4
+    },
+    {
+     "name": "zabuton_1x1",
+     "a": 4,
+     "b": 6
+    },
+    {
+     "name": "zabuton_1x1",
+     "a": 6,
+     "b": 4
+    },
+    {
+     "name": "basket_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 1
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 1,
+     "b": 6
+    },
+    {
+     "name": "plant_1x1",
+     "a": 7,
+     "b": 7
+    }
+   ],
+   "orders": [
+    {
+     "idea": "あんどん",
+     "sample": "my_andon"
+    },
+    {
+     "idea": "ふとん"
+    },
+    {
+     "idea": "しょうじ"
+    }
+   ]
+  },
+  {
+   "id": "cafe",
+   "label": "カフェ",
+   "words": [
+    "カフェ",
+    "コーヒー",
+    "喫茶",
+    "きっさ",
+    "パン",
+    "ケーキ",
+    "スイーツ",
+    "cafe",
+    "coffee",
+    "barista"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_brick_8x8",
+    "flooring": "flooring_darkwood_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_tall_wall",
+     "a": 1,
+     "b": 0,
+     "z": 6
+    },
+    {
+     "name": "wall_light_wall",
+     "a": 4,
+     "b": 0,
+     "z": 44
+    },
+    {
+     "name": "shelf_plant_wall",
+     "a": 5.5,
+     "b": 0,
+     "z": 40
+    },
+    {
+     "name": "picture_wall",
+     "a": 0,
+     "b": 1.5,
+     "z": 36,
+     "dir": "left"
+    },
+    {
+     "name": "door_arch_wall",
+     "a": 0,
+     "b": 5,
+     "dir": "left"
+    },
+    {
+     "name": "sofa_2x1",
+     "a": 5,
+     "b": 1
+    },
+    {
+     "name": "armchair_1x1",
+     "a": 1,
+     "b": 4
+    },
+    {
+     "name": "low_table_1x1",
+     "a": 2,
+     "b": 4
+    },
+    {
+     "name": "plant_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "table_lamp_1x1",
+     "a": 0,
+     "b": 6
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 5
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 3,
+     "b": 6
+    }
+   ],
+   "orders": [
+    {
+     "idea": "カフェの テーブル",
+     "sample": "my_cafe_table"
+    },
+    {
+     "idea": "コーヒーマシン"
+    },
+    {
+     "idea": "メニューの かんばん"
+    }
+   ]
+  },
+  {
+   "id": "forest",
+   "label": "もり・しぜん",
+   "words": [
+    "もり",
+    "森",
+    "しぜん",
+    "自然",
+    "きのこ",
+    "はっぱ",
+    "葉っぱ",
+    "どうぶつ",
+    "動物",
+    "ようせい",
+    "妖精",
+    "forest",
+    "nature"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_log_8x8",
+    "flooring": "flooring_wood_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_tall_wall",
+     "a": 2,
+     "b": 0,
+     "z": 6
+    },
+    {
+     "name": "shelf_plant_wall",
+     "a": 5,
+     "b": 0,
+     "z": 40
+    },
+    {
+     "name": "window_single_wall",
+     "a": 0,
+     "b": 1.5,
+     "z": 33,
+     "dir": "left"
+    },
+    {
+     "name": "door_wood_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "cat_tower_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "cat_house_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "plant_1x1",
+     "a": 6,
+     "b": 2
+    },
+    {
+     "name": "cactus_1x1",
+     "a": 0,
+     "b": 7
+    },
+    {
+     "name": "basket_1x1",
+     "a": 2,
+     "b": 6
+    },
+    {
+     "name": "scratcher_1x1",
+     "a": 7,
+     "b": 3
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 5,
+     "b": 4
+    }
+   ],
+   "orders": [
+    {
+     "idea": "ハンモック",
+     "sample": "my_hammock"
+    },
+    {
+     "idea": "きのこの いす"
+    },
+    {
+     "idea": "きりかぶの テーブル"
+    }
+   ]
+  },
+  {
+   "id": "sea",
+   "label": "うみ",
+   "words": [
+    "うみ",
+    "海",
+    "さかな",
+    "魚",
+    "マリン",
+    "夏",
+    "ビーチ",
+    "いるか",
+    "くじら",
+    "sea",
+    "ocean",
+    "fish"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_marine_8x8",
+    "flooring": "flooring_sand_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_round_wall",
+     "a": 1.5,
+     "b": 0,
+     "z": 38
+    },
+    {
+     "name": "window_round_wall",
+     "a": 3.5,
+     "b": 0,
+     "z": 38
+    },
+    {
+     "name": "window_double_wall",
+     "a": 0,
+     "b": 0.8,
+     "z": 24,
+     "dir": "left"
+    },
+    {
+     "name": "door_white_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "aquarium_1x1",
+     "a": 6,
+     "b": 0
+    },
+    {
+     "name": "beanbag_1x1",
+     "a": 2,
+     "b": 5
+    },
+    {
+     "name": "round_rug_2x2",
+     "a": 4,
+     "b": 4
+    },
+    {
+     "name": "mat_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 3
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 3,
+     "b": 1
+    }
+   ],
+   "orders": [
+    {
+     "idea": "かいがらの ベッド",
+     "sample": "my_shell_bed"
+    },
+    {
+     "idea": "うきわ"
+    },
+    {
+     "idea": "ヤシの き"
+    }
+   ]
+  },
+  {
+   "id": "space",
+   "label": "よぞら・うちゅう",
+   "words": [
+    "よぞら",
+    "夜空",
+    "うちゅう",
+    "宇宙",
+    "星",
+    "月",
+    "ロケット",
+    "うちゅうじん",
+    "space",
+    "star",
+    "moon"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_night_8x8",
+    "flooring": "flooring_carpet_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_tall_wall",
+     "a": 2,
+     "b": 0,
+     "z": 6
+    },
+    {
+     "name": "wall_light_wall",
+     "a": 5,
+     "b": 0,
+     "z": 44
+    },
+    {
+     "name": "window_round_wall",
+     "a": 0,
+     "b": 2,
+     "z": 38,
+     "dir": "left"
+    },
+    {
+     "name": "door_white_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "beanbag_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "floor_lamp_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "tv_2x1",
+     "a": 5,
+     "b": 1
+    },
+    {
+     "name": "table_lamp_1x1",
+     "a": 0,
+     "b": 4
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 5
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 3,
+     "b": 6
+    },
+    {
+     "name": "rug_2x2",
+     "a": 3,
+     "b": 3
+    }
+   ],
+   "orders": [
+    {
+     "idea": "ほしの ランプ",
+     "sample": "my_planet_lamp"
+    },
+    {
+     "idea": "ロケット"
+    },
+    {
+     "idea": "UFOの クッション"
+    }
+   ]
+  },
+  {
+   "id": "pink",
+   "label": "かわいい・ピンク",
+   "words": [
+    "かわいい",
+    "ピンク",
+    "リボン",
+    "ハート",
+    "アイドル",
+    "プリンセス",
+    "おひめさま",
+    "pink",
+    "cute"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_pink_8x8",
+    "flooring": "flooring_check_8x8"
+   },
+   "furniture": [
+    {
+     "name": "window_round_wall",
+     "a": 2,
+     "b": 0,
+     "z": 38
+    },
+    {
+     "name": "mirror_wall",
+     "a": 4.5,
+     "b": 0,
+     "z": 36
+    },
+    {
+     "name": "window_single_wall",
+     "a": 0,
+     "b": 1.5,
+     "z": 33,
+     "dir": "left"
+    },
+    {
+     "name": "door_white_wall",
+     "a": 0,
+     "b": 5.2,
+     "dir": "left"
+    },
+    {
+     "name": "bed_2x1",
+     "a": 5,
+     "b": 0
+    },
+    {
+     "name": "cat_bed_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "round_rug_2x2",
+     "a": 3,
+     "b": 4
+    },
+    {
+     "name": "armchair_1x1",
+     "a": 1,
+     "b": 5
+    },
+    {
+     "name": "cat_house_1x1",
+     "a": 7,
+     "b": 4
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 6
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 4,
+     "b": 2
+    }
+   ],
+   "orders": [
+    {
+     "idea": "ハートの クッション",
+     "sample": "my_heart_cushion"
+    },
+    {
+     "idea": "リボンの かがみ"
+    },
+    {
+     "idea": "ぬいぐるみ"
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "label": "ガーデン",
+   "words": [
+    "ガーデン",
+    "花",
+    "しょくぶつ",
+    "植物",
+    "にわ",
+    "庭",
+    "おんしつ",
+    "温室",
+    "garden",
+    "flower",
+    "plant",
+    "botanical",
+    "おはな",
+    "はなばたけ",
+    "花ばたけ"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_garden_8x8",
+    "flooring": "flooring_flagstone_8x8"
+   },
+   "furniture": [
+    {
+     "name": "lace_window_wall",
+     "a": 1,
+     "b": 0,
+     "z": 16
+    },
+    {
+     "name": "garland_wall",
+     "a": 4.5,
+     "b": 0,
+     "z": 60
+    },
+    {
+     "name": "ivy_shelf_wall",
+     "a": 0,
+     "b": 2,
+     "z": 36,
+     "dir": "left"
+    },
+    {
+     "name": "shutter_mirror_wall",
+     "a": 0,
+     "b": 4.5,
+     "z": 30,
+     "dir": "left"
+    },
+    {
+     "name": "fig_tree_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "plant_stand_1x1",
+     "a": 0,
+     "b": 0
+    },
+    {
+     "name": "flower_rug_2x2",
+     "a": 2,
+     "b": 3
+    },
+    {
+     "name": "bathtub_2x1",
+     "a": 5,
+     "b": 2
+    },
+    {
+     "name": "monstera_1x1",
+     "a": 0,
+     "b": 7
+    },
+    {
+     "name": "laundry_basket_1x1",
+     "a": 1,
+     "b": 6
+    },
+    {
+     "name": "round_cushion_1x1",
+     "a": 3,
+     "b": 4
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 5
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 4,
+     "b": 6
+    }
+   ],
+   "orders": [
+    {
+     "idea": "つりさげる はちうえ"
+    },
+    {
+     "idea": "じょうろ"
+    },
+    {
+     "idea": "はなの アーチ"
+    }
+   ]
+  },
+  {
+   "id": "cottage",
+   "label": "コテージ",
+   "words": [
+    "コテージ",
+    "いなか",
+    "田舎",
+    "こや",
+    "小屋",
+    "どくしょ",
+    "読書",
+    "本の虫",
+    "ほんの むし",
+    "ほんだな",
+    "本だな",
+    "てがみ",
+    "手紙",
+    "cottage",
+    "reading",
+    "bookworm"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_cottage_8x8",
+    "flooring": "flooring_oldplank_8x8"
+   },
+   "furniture": [
+    {
+     "name": "lace_window_wall",
+     "a": 1,
+     "b": 0,
+     "z": 16
+    },
+    {
+     "name": "rosette_wall",
+     "a": 4.2,
+     "b": 0,
+     "z": 44
+    },
+    {
+     "name": "book_wall",
+     "a": 5.5,
+     "b": 0,
+     "z": 50
+    },
+    {
+     "name": "picture_wall",
+     "a": 0,
+     "b": 1.5,
+     "z": 36,
+     "dir": "left"
+    },
+    {
+     "name": "door_arch_wall",
+     "a": 0,
+     "b": 5,
+     "dir": "left"
+    },
+    {
+     "name": "writing_desk_2x1",
+     "a": 5,
+     "b": 0
+    },
+    {
+     "name": "gingham_chair_1x1",
+     "a": 5,
+     "b": 1
+    },
+    {
+     "name": "wingback_1x1",
+     "a": 0,
+     "b": 3
+    },
+    {
+     "name": "round_rug_2x2",
+     "a": 2,
+     "b": 3
+    },
+    {
+     "name": "tea_table_2x1",
+     "a": 3,
+     "b": 5
+    },
+    {
+     "name": "round_cushion_1x1",
+     "a": 1,
+     "b": 1
+    },
+    {
+     "name": "book_stack_1x1",
+     "a": 0,
+     "b": 4
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 7,
+     "b": 3
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 2,
+     "b": 4
+    }
+   ],
+   "orders": [
+    {
+     "idea": "ティーポット"
+    },
+    {
+     "idea": "ゆりいす"
+    },
+    {
+     "idea": "あみものの かご"
+    }
+   ]
+  },
+  {
+   "id": "classic",
+   "label": "クラシック",
+   "words": [
+    "クラシック",
+    "おやしき",
+    "屋敷",
+    "ようかん",
+    "洋館",
+    "しんし",
+    "紳士",
+    "きぞく",
+    "貴族",
+    "アンティーク",
+    "はくしゃく",
+    "classic",
+    "antique",
+    "victorian",
+    "mansion"
+   ],
+   "room": {
+    "wallpaper": "wallpaper_manor_8x8",
+    "flooring": "flooring_diamond_8x8"
+   },
+   "furniture": [
+    {
+     "name": "portrait_wall",
+     "a": 3.5,
+     "b": 0,
+     "z": 54
+    },
+    {
+     "name": "lace_window_wall",
+     "a": 0,
+     "b": 1,
+     "z": 16,
+     "dir": "left"
+    },
+    {
+     "name": "door_arch_wall",
+     "a": 0,
+     "b": 5.5,
+     "dir": "left"
+    },
+    {
+     "name": "fireplace_2x1",
+     "a": 3,
+     "b": 0
+    },
+    {
+     "name": "bookshelf_2x1",
+     "a": 5,
+     "b": 0
+    },
+    {
+     "name": "grandfather_clock_1x1",
+     "a": 7,
+     "b": 0
+    },
+    {
+     "name": "bust_1x1",
+     "a": 0,
+     "b": 0
+    },
+    {
+     "name": "classic_rug_2x2",
+     "a": 3,
+     "b": 3
+    },
+    {
+     "name": "chesterfield_2x1",
+     "a": 3,
+     "b": 5
+    },
+    {
+     "name": "pedestal_table_1x1",
+     "a": 5,
+     "b": 4
+    },
+    {
+     "name": "tiffany_lamp_1x1",
+     "a": 2,
+     "b": 5
+    },
+    {
+     "name": "food_bowl_1x1",
+     "a": 6,
+     "b": 6
+    },
+    {
+     "name": "yarn_ball_1x1",
+     "a": 3,
+     "b": 3
+    }
+   ],
+   "orders": [
+    {
+     "idea": "シャンデリア"
+    },
+    {
+     "idea": "ちきゅうぎ"
+    },
+    {
+     "idea": "ろうそくたて"
+    }
+   ]
+  }
+ ],
+ "samples": {
+  "note": "しさくばん（05 はじめての日）で えらべる アバターの みほん。すがたは マヌの まま、へやの テーマと いろ（palette）だけ かわる",
+  "avatars": [
+   {
+    "id": "manu",
+    "label": "マヌ（みほん）",
+    "name": "マヌ",
+    "description": "見本のマヌルネコ",
+    "palette": [
+     "#D98C5F",
+     "#8FA3B8",
+     "#F2C14E"
+    ]
+   },
+   {
+    "id": "snowman",
+    "label": "ゆきだるま",
+    "name": "ゆきだるま",
+    "description": "ゆきの ひに うまれた ゆきだるま。あかい マフラーと にんじんの はな",
+    "palette": [
+     "#D9534F",
+     "#5B7DB1",
+     "#F29A3C"
+    ]
+   },
+   {
+    "id": "student",
+    "label": "がくせい",
+    "name": "がくせい",
+    "description": "せいふくを きた 学生。こんいろの ブレザーに あかい リボン",
+    "palette": [
+     "#3E5A8C",
+     "#D9534F",
+     "#F2C14E"
+    ]
+   }
+  ]
+ }
+}

@@ -68,13 +68,13 @@ button.win.hudw{flex:1;display:block;width:100%;text-align:left;padding:6px 12px
 .dots{display:inline-flex;gap:3px}.dots i{display:block;width:10px;height:10px;border:2px solid #3A2820;background:#F8EEDA}.dots i.on{background:#E8726A}
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;width:100%}
 #top button.win{cursor:pointer}
-.tabs{display:flex;gap:6px;margin:4px 0}.tabs button{font-size:12px;padding:5px 8px;border:2px solid #3A2820;background:#FFF8E8;white-space:nowrap}.tabs button.on{background:#3A2C4E;color:#FFF4DC}
+.tabs{display:flex;gap:3px;margin:4px 0;min-width:0}.tabs button{font-size:11px;padding:5px 4px;border:2px solid #3A2820;background:#FFF8E8;white-space:nowrap}.tabs button.on{background:#3A2C4E;color:#FFF4DC}
 .cat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;touch-action:none}
 .slot{height:52px;background:#FFF8E8;border:2px solid #C9A57A;position:relative;font-size:11px;text-align:center;touch-action:none}
 .slot>img{position:absolute;left:50%;top:3px;transform:translateX(-50%);image-rendering:pixelated;max-height:30px;max-width:90%;pointer-events:none}
 .slot .nm{position:absolute;left:2px;right:2px;bottom:3px}
 .pager{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:12px}
-.pager button{min-width:40px;min-height:30px;border:2px solid #C9A57A;background:#FFF8E8}
+.pager button{min-width:30px;min-height:30px;border:2px solid #C9A57A;background:#FFF8E8}
 .pager button:disabled{opacity:.35}
 #pop{position:absolute;display:none;gap:4px;padding:4px 6px;z-index:5}
 #pop button{width:44px;height:40px;display:flex;align-items:center;justify-content:center}
@@ -84,6 +84,12 @@ button.win.hudw{flex:1;display:block;width:100%;text-align:left;padding:6px 12px
 #overlay.photo{background:#2A201B}
 .stbar i{display:block;width:12px;height:14px;border:2px solid #3A2820}
 .input{font:inherit;font-size:24px;border:0;background:transparent;width:100%;color:#3A2820;outline:none;border-bottom:2px dashed #C9A57A}
+.avb{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:4px 2px;white-space:nowrap}
+.sw{display:inline-flex;gap:2px}.sw i{width:10px;height:10px;border:1px solid #3A2820;display:block}
+.slot>.sw{position:absolute;left:50%;top:17px;transform:translateX(-50%)}
+.slot.order .plus{position:absolute;left:0;right:0;top:5px;font-size:22px;line-height:24px;color:#F08F76}
+.chip{font-size:12px;padding:4px 8px;border:2px solid #C9A57A;background:#FFF8E8;min-height:32px}.chip.off{opacity:.5}
+.ogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.oslot{height:72px;border:2px solid #C9A57A;background:#FFF8E8;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:4px 2px;min-width:0}.oslot img{image-rendering:pixelated;max-width:90%}.oslot.off{opacity:.45}
 .coat{flex:1;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px}
 .coat img{width:68px;height:52px;image-rendering:pixelated}
 .toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:#3A2C4E;color:#FFF4DC;border:3px solid #3A2820;padding:6px 12px;font-size:14px;z-index:20;white-space:nowrap;pointer-events:none}
@@ -100,6 +106,7 @@ button.win.hudw{flex:1;display:block;width:100%;text-align:left;padding:6px 12px
   <div id="panel"></div>
   <div id="overlay"></div>
 </div>
+<script src="pixel.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
