@@ -1,6 +1,6 @@
 # MUSE.md — Meta Muse への指示書
 
-> バージョン：v1.1.0
+> バージョン：v1.2.0
 
 このリポジトリは「**ユーザーの Muse アバターが暮らすクォータービューの部屋**」を Meta Muse のスペースとして作るための材料一式です。
 Muse はこのファイルを最初から最後まで読み、ここに書かれた仕様どおりにスペースを作ってください。
@@ -33,9 +33,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec46007f25d2e72612/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec46007f25d2e72612/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec46007f25d2e72612/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形で読める
@@ -49,6 +49,13 @@ https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec4600
 - 部屋に住むのは **1人（1匹）だけ**。ユーザーの Muse アバターがドット絵になって住む
 - 人でも、動物でも、生きものでもないものでもよい。アバターの見た目に合わせる
 - 住人の名前の初期値はアバターの名前。わからなければ「マヌ」
+
+### スペースの名前
+
+- スペースの名前は **「（アバターの名前）の部屋」**。例：アバターの名前が「マヌ」なら「マヌの部屋」
+- アバターの名前は `resident.avatar.name`（「8. アバターの受け取り口」の `name`）を使う。わからないときは住人の名前を使う
+- Muse のスペースの名前（一覧に出る名前）と、ページの `<title>` の両方をこの名前にする
+- アバターの名前が変わったら、スペースの名前も聞かずに合わせて変える（住人の名前は 8 の 6 のとおり、聞いてから変える）
 
 ### 1-2. アバターの絵の手に入れ方（上から順に試す）
 
@@ -228,11 +235,12 @@ https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec4600
 - RPGのステータス画面のように、顔（`idle` の上の部分）・名前・種類と色ちがい・なつき Lv.（ハート）
 - 「おなか・ねむけ・あそびたい・なでてほしい」を10マスのゲージと％で表示
 - いまの気分のひとこと（紺のウィンドウ）と「とじる」
-- 下のほうに小さく「部屋ID」を表示する（例 `room_7k3q9x2m4p8w`）
+- 下のほうに小さく、スペースの名前と「部屋ID」を表示する（例「マヌの部屋」`room_7k3q9x2m4p8w`）
 
 ### 05 はじめての設定（`05_setup.png`）
 - 初めて開いたときだけ表示。「アバターが ひっこしてきた！」
 - アバターから描いた住人を大きく表示する
+- 上のウィンドウに、スペースの名前（「マヌの部屋」）を出す
 - 名前を入力（初期値はアバターの名前）
 - 「つくりなおす」：アバターの絵をもう一度描きなおす（1-2 の手順）
 - 色ちがい：`variants` があるときだけ出す。なければこのウィンドウは出さない
@@ -298,6 +306,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec4600
   - `name`・`description`：アバターの名前と、見た目を言葉で書いたもの
   - `fingerprint`：`description`（と画像）から作った短いハッシュ。アバターが変わったかどうかの判定に使う
 - **住人の絵**：描いたポーズの画像と `character.json` を、保存データの `resident.character` にまとめて入れる。次に開いたときに描きなおさない
+- **スペースの名前**：保存データの `space.name` に「（アバターの名前）の部屋」を入れる（「1. 住人」のスペースの名前）
 - **スペースの版**：保存データの `space` に、作ったときの版（`builtFrom`）・いま使っている素材の版（`dataVersion`）と URL（`baseUrl`）を入れる（「9. 自動更新」）
 - **保存キー**：`muse-room/<roomId>/v1`。ほかのスペースや、別の人のデータとまざらないようにする
 - **`schemaVersion`**：保存データの形の版。形を変えたら番号を上げ、古いデータは新しい形に直してから読む
@@ -340,7 +349,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec4600
 3. ちがっていたら「アバターが かわったみたい。すがたも かえる？」と聞く。初めてのとき（住人がまだいない）は聞かずに 4 へ
 4. 「かえる」なら、1-3〜1-5 の決まりで絵と `character.json` を作りなおす
    - そのまま残すもの：`roomId`・住人の名前・なつき度・ゲージ・家具の配置
-   - 変わるもの：絵・`character.json`・`resident.avatar`
+   - 変わるもの：絵・`character.json`・`resident.avatar`・スペースの名前（アバターの名前が変わったとき）
    - `build` が変わったら、使える家具も変わる（1-6）。いまの場所が使えない家具の上なら、近くの空いたマスへ移す
 5. 描くのに失敗したら、前の絵のまま「すがたを かえられなかった」と出す
 6. アバターの名前が住人の名前とちがうときは、「なまえも ◯◯に する？」と別に聞く（勝手に変えない）
@@ -351,7 +360,7 @@ https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec4600
 公開用リポジトリの `main` には、いちばん新しい公開のお知らせ `release.json` がある。スペースはこれを見て、自分で新しい版に追いつく。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/c8ef2ee7a4f489921081f4ec46007f25d2e72612/release.json
+https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json
 ```
 
 ```json

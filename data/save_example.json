@@ -5,6 +5,7 @@
  "createdAt": "2026-12-09T10:00:00+09:00",
  "savedAt": "2026-12-09T21:35:12+09:00",
  "space": {
+  "name": "マヌの部屋",
   "builtFrom": "v1.1.0",
   "dataVersion": "v1.1.0",
   "baseUrl": "https://raw.githubusercontent.com/yk-mura/muse-room/<コミットID>/",
@@ -14,7 +15,7 @@
   "name": "マヌ",
   "avatar": {
    "source": "muse_avatar",
-   "name": "アバターの名前",
+   "name": "マヌ",
    "description": "アバターの見た目を言葉で書いたもの（色・髪や耳・服・小物）",
    "fingerprint": "a91f03c2",
    "drawnAt": "2026-12-09T10:00:00+09:00"
