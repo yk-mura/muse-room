@@ -1,6 +1,31 @@
 {
  "note": "デザイン画像（01_view）で使っている、家具をたくさん置いた例。",
+ "room": {
+  "wallpaper": "wallpaper_beige_8x8",
+  "flooring": "flooring_wood_8x8"
+ },
  "furniture": [
+  {
+   "name": "window_double_wall",
+   "a": 1.9,
+   "b": 0,
+   "z": 24,
+   "dir": "right"
+  },
+  {
+   "name": "window_single_wall",
+   "a": 0,
+   "b": 1.7,
+   "z": 33,
+   "dir": "left"
+  },
+  {
+   "name": "door_wood_wall",
+   "a": 0,
+   "b": 5.2,
+   "z": 0,
+   "dir": "left"
+  },
   {
    "name": "clock_wall",
    "a": 5.4,

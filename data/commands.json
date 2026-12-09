@@ -47,9 +47,15 @@
   "yarn_catch": 1, "yarn_max": 5,
   "photo": { "amount": 20, "per_day": 1 },
   "furniture": {
-   "note": "もようがえで カタログから新しく置くときの値段。ここにない家具は 床のマス1つにつき 20、壁かけは 30。しまう（削除・うる）と 買った値段が そのまま もどる。「やめる」でも全部もどる。うごかす・まわすは ただ",
+   "note": "もようがえで カタログから新しく置くときの値段。ここにない家具は 床のマス1つにつき 20、壁かけ（窓・ドアも）は 30。かべがみ・床は room_price（はじめの ものは 0）で、とりかえると 前のものの 値段が もどる。しまう（削除・うる）と 買った値段が そのまま もどる。「やめる」でも全部もどる。うごかす・まわすは ただ",
    "refund": 1,
-   "prices": { "cat_bed_1x1": 40, "cat_tower_1x1": 120, "scratcher_1x1": 30, "cardboard_box_1x1": 10, "food_bowl_1x1": 10, "water_bowl_1x1": 10, "litter_box_1x1": 30, "yarn_ball_1x1": 15, "sofa_2x1": 150, "bed_2x1": 150, "desk_2x1": 100, "chair_1x1": 40, "bookshelf_2x1": 120, "plant_1x1": 40, "floor_lamp_1x1": 50, "rug_2x2": 60, "catwalk_shelf_wall": 80, "clock_wall": 50, "picture_wall": 40 }
+   "prices": { "cat_bed_1x1": 40, "cat_tower_1x1": 120, "scratcher_1x1": 30, "cardboard_box_1x1": 10, "food_bowl_1x1": 10, "water_bowl_1x1": 10, "litter_box_1x1": 30, "yarn_ball_1x1": 15, "sofa_2x1": 150, "bed_2x1": 150, "desk_2x1": 100, "chair_1x1": 40, "bookshelf_2x1": 120, "plant_1x1": 40, "floor_lamp_1x1": 50, "rug_2x2": 60, "catwalk_shelf_wall": 80, "clock_wall": 50, "picture_wall": 40,
+    "window_double_wall": 60, "window_single_wall": 40, "window_round_wall": 40, "window_tall_wall": 80, "door_wood_wall": 50, "door_white_wall": 60, "door_arch_wall": 70,
+    "shelf_plant_wall": 40, "mirror_wall": 40, "poster_wall": 20, "wall_light_wall": 40,
+    "kotatsu_2x2": 150, "zabuton_1x1": 15, "low_table_1x1": 40, "armchair_1x1": 80, "beanbag_1x1": 50, "chest_2x1": 100, "tv_2x1": 120, "aquarium_1x1": 100, "cat_tunnel_2x1": 40, "basket_1x1": 30,
+    "heater_1x1": 60, "xmas_tree_1x1": 80, "cactus_1x1": 20, "piano_2x1": 200, "round_rug_2x2": 60, "mat_1x1": 15, "color_box_1x1": 40, "table_lamp_1x1": 50, "cat_house_1x1": 60,
+    "wallpaper_beige_8x8": 0, "flooring_wood_8x8": 0 },
+   "room_price": 60
   }
  },
  "limits": { "treat": { "per_day": 3, "reset": "04:00", "text": "おやつ（にぼし・ささみ・かつおぶし）は あわせて 1日3かい" } }

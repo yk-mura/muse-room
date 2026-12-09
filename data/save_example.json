@@ -39,7 +39,8 @@
   "treatsToday": {
    "date": "2026-12-09",
    "count": 2
-  }
+  },
+  "sleeping": false
  },
  "wallet": {
   "coins": 135,

@@ -1,6 +1,31 @@
 {
- "note": "最初に置かれている家具と住人の初期状態。a=右下方向のマス, b=左下方向のマス, z=高さ(ドット)。壁かけは b=0 の右奥の壁につく。住人の見た目は character.json で決まる（ここには見た目を書かない）。",
+ "note": "最初に置かれている家具と住人の初期状態。a=右下方向のマス, b=左下方向のマス, z=高さ(ドット)。壁かけ（窓・ドアも）は、dir が right なら b=0 の右奥の壁、left なら a=0 の左奥の壁につく（a か b の もう片方が 壁にそった 位置）。room は はじめの かべがみ と 床。住人の見た目は character.json で決まる（ここには見た目を書かない）。",
+ "room": {
+  "wallpaper": "wallpaper_beige_8x8",
+  "flooring": "flooring_wood_8x8"
+ },
  "furniture": [
+  {
+   "name": "window_double_wall",
+   "a": 1.9,
+   "b": 0,
+   "z": 24,
+   "dir": "right"
+  },
+  {
+   "name": "window_single_wall",
+   "a": 0,
+   "b": 1.7,
+   "z": 33,
+   "dir": "left"
+  },
+  {
+   "name": "door_wood_wall",
+   "a": 0,
+   "b": 5.2,
+   "z": 0,
+   "dir": "left"
+  },
   {
    "name": "cat_bed_1x1",
    "a": 2,

@@ -82,19 +82,28 @@
   "sleep": [
    "cat_bed_1x1",
    "cardboard_box_1x1",
+   "cat_house_1x1",
+   "basket_1x1",
+   "kotatsu_2x2",
    "sofa_2x1"
   ],
   "play": [
    "scratcher_1x1",
    "cat_tower_1x1",
-   "yarn_ball_1x1"
+   "yarn_ball_1x1",
+   "cat_tunnel_2x1",
+   "aquarium_1x1"
   ],
   "relax": [
    "sunlight_2x1",
+   "heater_1x1",
+   "kotatsu_2x2",
    "rug_2x2"
   ],
   "hide": [
-   "cardboard_box_1x1"
+   "cardboard_box_1x1",
+   "cat_house_1x1",
+   "cat_tunnel_2x1"
   ]
  },
  "words": {

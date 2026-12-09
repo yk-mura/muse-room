@@ -63,6 +63,7 @@ function fresh() {
     space: { name: '', builtFrom: 'proto', dataVersion: 'proto' },
     resident: { name: 'マヌ', avatar: { source: 'sample', name: 'マヌ', description: '見本のマヌルネコ', fingerprint: 'sample' }, variant: 'normal',
       a: 3.5, b: 3.5, needs: { ...START.resident.needs }, affection: { level: 1, points: 0 }, treatsToday: { date: dayKey(), count: 0 }, petsToday: { date: dayKey(), count: 0 } },
+    room: { ...START.room },
     furniture: START.furniture.map((f, i) => ({ id: 'f' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })),
     treats: [], bowl: 'full',
     wallet: { coins: CMD.coins.start, dailyDate: '', photoDate: '', lastDrop: now() }, drops: [],
@@ -73,10 +74,12 @@ function load() {
   if (!S || S.schemaVersion !== 1) S = fresh();
   const R = S.resident; if (R.treatsToday.date !== dayKey()) R.treatsToday = { date: dayKey(), count: 0 };
   // time passed while closed (max 12h)
-  const min = Math.min(12 * 60, Math.max(0, (now() - (S.savedAt || now())) / 60000)); decay(min, false);
+  const min = Math.min(12 * 60, Math.max(0, (now() - (S.savedAt || now())) / 60000)); passClosed(min);
   S.treats = S.treats.filter(t => t.until > now());
   if (!S.wallet) S.wallet = { coins: CMD.coins.start, dailyDate: '', photoDate: '', lastDrop: now() }; // saves from before coins
   if (!S.drops) S.drops = [];
+  // かべがみ・床・窓・ドアが なかった ころの 保存データ：はじめの かべがみ・床に して、はじめの 窓とドアを つける
+  if (!S.room) { S.room = { ...START.room }; START.furniture.filter(f => M[f.name].window || M[f.name].door).forEach((f, i) => S.furniture.push({ id: 'fx' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })); }
   dropCoins();
   save();
 }
@@ -90,11 +93,12 @@ const spaceName = () => `${S.resident.avatar.name || S.resident.name}の部屋`;
 const band = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? 'あさ' : h >= 10 && h < 16 ? 'ひる' : h >= 16 && h < 19 ? 'ゆうがた' : 'よる'; };
 const SKY = { あさ: ['#F4B98F', '#F8CBA6', '#FBE0C6'], ゆうがた: ['#E9875A', '#F0A57A', '#F6C59D'], よる: ['#26305A', '#2E3A6A', '#3E4C80'] };
 const LIGHT = { あさ: .95, ひる: 1, ゆうがた: .85, よる: .65 };
-const roomSrc = {};
-function roomImage(b) {
-  if (b === 'ひる' || !IM.room_8x8.el) return IM.room_8x8.src;
-  if (!roomSrc[b]) { const [d, m, l] = SKY[b]; roomSrc[b] = recolor(IM.room_8x8.el, { '#6FBCE6': d, '#97D0EE': m, '#C3E6F5': l }); }
-  return roomSrc[b];
+// 窓（manifest の window）の 空の3色を 時間帯の色に 置きかえた 画像
+const skySrc = {};
+function skyImage(n, b) {
+  if (b === 'ひる' || !IM[n].el) return IM[n].src;
+  const k = n + ':' + b; if (!skySrc[k]) { const [d, m, l] = SKY[b]; skySrc[k] = recolor(IM[n].el, { '#6FBCE6': d, '#97D0EE': m, '#C3E6F5': l }); }
+  return skySrc[k];
 }
 
 // ---------- needs ----------
@@ -103,10 +107,21 @@ const night = () => band() === 'よる';
 function decay(min, awake = true) {
   const n = R().needs, noct = CH.traits.includes('nocturnal');
   n.hunger = clamp(n.hunger - (CH.traits.includes('foodie') ? .8 : .5) * min, 0, 100);
-  if (res.pose === 'sleep' && awake) n.sleepy = clamp(n.sleepy - 2 * min, 0, 100);
+  if (res.pose === 'sleep' && awake) n.sleepy = clamp(n.sleepy - 5 * min, 0, 100); // ねている間：1分で げんき +5（0→80 が 16分）
   else n.sleepy = clamp(n.sleepy + .4 * (noct && night() ? .5 : 1) * min, 0, 100);
   n.play = clamp(n.play + .6 * (noct && night() ? 1.5 : 1) * min, 0, 100);
   n.pet = clamp(n.pet + .5 * min, 0, 100);
+}
+// とじていた あいだ（12時間まで）：いつもと おなじ はやさで すすめるが、とじている あいだに へった ぶんでは
+// 見せる値が 35 より 下がらない（ひらいたら ぜんぶ まっか、に ならない）。げんきが 30 いかなら ねて、げんき 80 まで もどる
+function passClosed(min) {
+  const n = R().needs, before = { ...n };
+  let m = min; if (R().sleeping || n.sleepy >= 70) { const t = Math.min(m, Math.max(0, (n.sleepy - 20) / 5)); n.sleepy -= 5 * t; m -= t; R().sleeping = n.sleepy > 20; }
+  const sl = n.sleepy; decay(m, false); if (R().sleeping) n.sleepy = sl;
+  for (const g of CMD.gauges.items) {
+    const show = v => g.invert ? 100 - v : v, d0 = show(before[g.need]), d1 = show(n[g.need]);
+    if (d1 < d0 && d1 < 35) { const d = Math.min(d0, 35); n[g.need] = g.invert ? 100 - d : d; }
+  }
 }
 function addAff(p) { const a = R().affection; a.points += p; a.level = Math.min(5, 1 + Math.floor(a.points / 50)); }
 function applyEffect(e = {}, mul = 1) {
@@ -120,7 +135,8 @@ function applyEffect(e = {}, mul = 1) {
 
 // ---------- coins (data/commands.json の coins) ----------
 const W = () => S.wallet;
-const furniturePrice = n => { const F = CMD.coins.furniture, m = M[n]; return F.prices[n] ?? (m.kind === 'wall' ? 30 : m.foot[0] * m.foot[1] * 20); };
+const isRoomKind = n => M[n].kind === 'wallpaper' || M[n].kind === 'flooring';
+const furniturePrice = n => { const F = CMD.coins.furniture, m = M[n]; return F.prices[n] ?? (isRoomKind(n) ? F.room_price : m.kind === 'wall' ? 30 : m.foot[0] * m.foot[1] * 20); };
 function earn(v, why) { if (!v) return; W().coins += v; if (why) say(`${why} コイン +${v}`); renderTop(); save(); }
 function pay(v) { if (W().coins < v) return false; W().coins -= v; renderTop(); return true; }
 const short = v => `コインが たりないよ（あと ${v - W().coins}）`;
@@ -153,9 +169,10 @@ function blockedSet(ignore) {
 }
 function fits(f, ignore) {
   const [fa, fb] = footOf(f);
-  if (isWall(f)) {
-    if (f.a < 0 || f.a + fa > 8) return false;
-    return !S.furniture.some(o => o !== ignore && o !== f && isWall(o) && f.a < o.a + footOf(o)[0] && o.a < f.a + fa);
+  if (isWall(f)) { // 右奥の壁（dir right・b＝0）は a に そって、左奥の壁（dir left・a＝0）は b に そって ならぶ
+    const L = f.dir === 'left', p = L ? f.b : f.a, w = M[f.name].foot[0];
+    if ((L ? f.a : f.b) !== 0 || p < 0 || p + w > 8) return false;
+    return !S.furniture.some(o => o !== ignore && o !== f && isWall(o) && (o.dir === 'left') === L && p < (L ? o.b : o.a) + M[o.name].foot[0] && (L ? o.b : o.a) < p + w);
   }
   if (f.a < 0 || f.b < 0 || f.a + fa > 8 || f.b + fb > 8) return false;
   for (const o of S.furniture) {
@@ -181,8 +198,25 @@ function bfs(from, goalFn, allowGoalBlocked) {
   }
   return null;
 }
-const SUN = { あさ: [1, 0], ひる: [2, 0], ゆうがた: [3, 1] };
-const sunlight = () => { const p = SUN[band()]; return p ? { id: 'sun', name: 'sunlight_2x1', a: p[0], b: p[1], z: 0, dir: 'right' } : null; };
+// ランプ（manifest の light）：ひる いがいは 明かりを つけて、へやを 明るくし（＋0.2、1 まで）、まわりの床に 明かりを しく
+const lampsOn = () => band() !== 'ひる';
+const lamps = () => lampsOn() ? S.furniture.filter(f => M[f.name].light) : [];
+const brightness = () => Math.min(1, LIGHT[band()] + (lamps().length ? .2 : 0));
+function lampGlow() {
+  const t = new Map();
+  for (const f of lamps()) for (let a = f.a - 2; a <= f.a + 2; a++) for (let b = f.b - 2; b <= f.b + 2; b++) {
+    if (a < 0 || b < 0 || a > 7 || b > 7) continue; const d = Math.max(Math.abs(a - f.a), Math.abs(b - f.b)); if (!d || Math.abs(a - f.a) + Math.abs(b - f.b) > 3) continue;
+    const k = a + ',' + b, n = d === 1 ? 'light_glow_1x1' : 'light_glow_dim_1x1'; if (t.get(k) !== 'light_glow_1x1') t.set(k, n);
+  }
+  return [...t].map(([k, n]) => { const [a, b] = k.split(',').map(Number); return { a, b, n }; });
+}
+// 日なたは いちばん はじめに 置いてある 窓の まえに 出る（窓が なければ 出ない）
+const SUN_OFF = { あさ: [-2, 0], ひる: [-1, 0], ゆうがた: [0, 1] };
+const sunlight = () => {
+  const o = SUN_OFF[band()], w = S.furniture.find(f => M[f.name].window); if (!o || !w) return null;
+  const L = w.dir === 'left', c = Math.floor((L ? w.b : w.a) + M[w.name].foot[0] / 2), along = clamp(c + o[0], 0, 6);
+  return L ? { id: 'sun', name: 'sunlight_2x1', a: o[1], b: along, z: 0, dir: 'left' } : { id: 'sun', name: 'sunlight_2x1', a: along, b: o[1], z: 0, dir: 'right' };
+};
 function useList(kind) {
   const build = CH.build, pref = (CH.uses && CH.uses[kind]) || [];
   const sun = sunlight();
@@ -226,19 +260,20 @@ function face(a, b) { const dx = (a - res.a) - (b - res.b); if (Math.abs(dx) > .
 const nm = () => R().name;
 function think() {
   const n = R().needs;
-  if (res.pose === 'sleep') { if (n.sleepy > 20) { res.wait = 3; return; } res.pose = 'idle'; say(`${nm()}は めを さました。`); }
-  if (n.hunger < 30) {
+  if (res.pose === 'sleep') { if (n.sleepy > 20) { res.wait = 3; return; } res.pose = 'idle'; R().sleeping = false; say(`${nm()}は めを さました。げんき いっぱい！`); }
+  // おなかが すいていても、ごはんが ないときは 1分に1回 おねだりする だけで、ほかの こと（ねる など）を する
+  if (n.hunger < 30 && (S.bowl === 'full' || now() - (res.askedAt || 0) > 60000)) {
     const bowl = useList('eat')[0];
-    if (!bowl) { bubble('bubble_dots', 3); say(`${nm()}は おなかが すいている。ごはんざらが ほしいな…`); res.wait = 8; return; }
+    if (!bowl) { res.askedAt = now(); bubble('bubble_dots', 3); say(`${nm()}は おなかが すいている。ごはんざらが ほしいな…`); res.wait = 6; return; }
     if (useFurniture(bowl, () => {
       if (S.bowl === 'full') { res.pose = 'eat'; res.wait = 3; res.job = 'eatbowl'; say(`${nm()}は ごはんを たべている。`); }
-      else { bubble(CH.call_bubble || 'bubble_fish', 3); res.pose = 'idle'; res.wait = 6; say(`${nm()}は ごはんざらの まえで まっている。`); }
+      else { res.askedAt = now(); bubble(CH.call_bubble || 'bubble_fish', 3); res.pose = 'idle'; res.wait = 6; say(`${nm()}は ごはんが ほしいみたい。`); }
     })) return;
   }
-  if (n.sleepy >= 70) {
+  if (n.sleepy >= 70 || R().sleeping) {
     const bed = useList('sleep')[0];
     if (!bed) { bubble('bubble_dots', 3); say(`${nm()}は ねむそう。ねどこが ほしいな…`); res.wait = 8; return; }
-    if (useFurniture(bed, () => { res.pose = 'sleep'; bubble('bubble_zzz', 4); res.wait = 5; say(`${nm()}は ${M[bed.name].label.replace(/（.*$/, '')}で ねている。`); })) return;
+    if (useFurniture(bed, () => { res.pose = 'sleep'; R().sleeping = true; bubble('bubble_zzz', 4); res.wait = 5; say(`${nm()}は ${M[bed.name].label.replace(/（.*$/, '')}で ねている。`); })) return;
   }
   if (n.play >= 70) {
     const toy = pick(useList('play').slice(0, 2));
@@ -291,17 +326,22 @@ function placeImg(n, f, extra = {}) { // furniture-like (foot + H)
 function build() {
   draws = [];
   const b = band();
-  add({ key: 'room', n: 'room_8x8', src: roomImage(b), x: 0, y: 0, k: -1000 });
-  const sun = sunlight(); if (sun) add({ ...placeImg('sunlight_2x1', sun), key: 'sun', k: -49 });
+  add({ key: 'room', n: 'room_8x8', x: 0, y: 0, k: -1000 });
+  const rm = S.room || START.room;
+  add({ key: 'floor', n: rm.flooring, x: 0, y: 0, k: -999 });
+  add({ key: 'walls', n: rm.wallpaper, x: 0, y: 0, k: -998 });
+  const sun = sunlight(); if (sun) add({ ...placeImg('sunlight_2x1', sun, { foot: footOf(sun) }), key: 'sun', k: -49, flip: sun.dir === 'left' });
+  for (const g of lampGlow()) add({ ...placeImg(g.n, g), key: `lg${g.a},${g.b}`, k: -49 });
   if (ui.mode === 'edit' && ed.drag) add({ key: 'grid', n: 'grid_overlay_8x8', x: 0, y: 0, k: -60, op: .75 });
   for (const f of S.furniture) {
     if (ui.mode === 'yarn' && f === yr.f) continue;
     let n = f.name;
     if (n === 'food_bowl_1x1' && S.bowl === 'empty') n = 'food_bowl_1x1_empty';
-    if (n === 'floor_lamp_1x1' && b !== 'よる') n = 'floor_lamp_1x1_off';
+    if (M[n].light && !lampsOn()) n = M[n].states.off.image;
+    const src = M[n].window ? skyImage(n, b) : undefined;
     if (n === 'desk_2x1' && S.mugOff) { if (S.mugDay !== dayKey() && new Date().getHours() >= 5) S.mugOff = false; else n = 'desk_2x1_nomug'; }
     const foot = footOf(f), d = placeImg(n, f, { foot });
-    add({ ...d, key: 'f:' + f.id, k: fkey(f), flip: f.dir === 'left', hit: 'f', ref: f, op: ed.drag && ed.drag.f === f ? .55 : 1 });
+    add({ ...d, ...(src ? { src } : {}), key: 'f:' + f.id, k: fkey(f), flip: f.dir === 'left', hit: 'f', ref: f, op: ed.drag && ed.drag.f === f ? .55 : 1 });
   }
   for (const d of S.drops) add({ ...placeImg(CMD.coins.drop.image, d), key: 'c:' + d.id, k: d.a + d.b + 1, hit: 'coin', ref: d });
   for (const t of S.treats) add({ ...placeImg(t.name, t), key: 't:' + t.id, k: (t.on ? fkey(t.on) + .03 : t.a + t.b + 1) });
@@ -346,7 +386,7 @@ function paint() {
     el.dataset.n = d.n;
   });
   for (const [k, el] of els) if (!seen.has(k)) { el.remove(); els.delete(k); }
-  stage.style.filter = `brightness(${LIGHT[band()]})`;
+  stage.style.filter = `brightness(${brightness()})`;
 }
 let scale = 1;
 function fit() {
@@ -380,12 +420,24 @@ const LOW_COLOR = '#E0453E';
 const gOf = need => CMD.gauges.items.find(g => g.need === need);
 const gVal = g => Math.round(g.invert ? 100 - R().needs[g.need] : R().needs[g.need]);
 const gLow = v => v <= CMD.gauges.low;
-const gBar = (g, n) => { const v = gVal(g), low = gLow(v); return `<span class="row nw${low ? ' low' : ''}" style="gap:4px">${esc(g.label)}${low ? '！' : ''} ${gauge(Math.round(v * n / 100), n, low ? LOW_COLOR : g.color)}</span>`; };
-const hud = () => `<div class="win"><div class="hud">${CMD.gauges.items.map(g => `<div class="row">${ic(g.icon, 's')}${gBar(g, 6)}</div>`).join('')}</div></div>`;
+// 名前は 4文字ぶんの はばに 固定して、ゲージの 左はしを そろえる（ひくいときは マスだけ 赤。名前の色・「！」は かえない）
+const gBar = (g, n) => { const v = gVal(g); return `<span class="row nw" style="gap:4px"><span class="gl">${esc(g.label)}</span>${gauge(Math.round(v * n / 100), n, gLow(v) ? LOW_COLOR : g.color)}</span>`; };
+// ゲージの ウィンドウ：4つの ゲージと、なつき Lv.（ハート）。タップで 04 ステータス
+const hearts = lv => `<span class="hearts">${'♥'.repeat(lv)}<span class="off">${'♥'.repeat(5 - lv)}</span></span>`;
+const hud = () => `<button class="win hudw" data-act="status" aria-label="ステータス"><div class="hud">${CMD.gauges.items.map(g => `<div class="row">${ic(g.icon, 's')}${gBar(g, 6)}</div>`).join('')}
+  <div class="row" style="grid-column:1/-1">${ic((CH.words && CH.words.icon) || 'icon_paw', 's')}<span class="row nw" style="gap:4px"><span class="gl">なつき</span>${hearts(R().affection.level)}<span>Lv.${R().affection.level}</span></span></div></div></button>`;
 const hhmm = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-function topBar(left, right) { top_.innerHTML = `<div class="win nw" style="flex:1 1 auto">${left}</div>${right}`; }
+function topBar(left, right) { top_.innerHTML = `<button class="win nw" data-act="status" aria-label="ステータス" style="flex:1 1 auto;min-width:0">${left}</button>${right}`; fitName(); }
+// 名前が 長いときは 文字を 小さくして ウィンドウに おさめる（11px まで。それでも 入らなければ …）
+// 1行で 12px まで 小さくしても 入らなければ、11px で 2行に する（それでも 入らなければ …）
+function fitText(el, max, min1) {
+  if (!el) return; el.classList.remove('two'); let f = max; el.style.fontSize = f + 'px';
+  while (el.scrollWidth > el.clientWidth && f > min1) el.style.fontSize = (--f) + 'px';
+  if (el.scrollWidth > el.clientWidth) { el.style.fontSize = '11px'; el.classList.add('two'); }
+}
+const fitName = () => fitText(document.getElementById('nm'), 16, 12);
 function renderTop() { // the same on every screen: no mode name, no buttons (MUSE.md 4)
-  topBar(`<div class="row t16 nw">${ic((CH.words && CH.words.icon) || 'icon_paw')}<span class="nw">${esc(nm())}</span><span class="t12" style="flex:none">なつきLv.${R().affection.level}</span></div>`,
+  topBar(`<div class="row t16 nw" style="min-width:0;width:100%">${ic((CH.words && CH.words.icon) || 'icon_paw')}<span class="nw" id="nm" style="flex:1;min-width:0;text-align:left">${esc(nm())}</span></div>`,
     `<div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw" id="coins">${ic(CMD.coins.icon, 's')}${W().coins}</div></div><div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw">${ic(band() === 'よる' ? 'icon_moon' : 'icon_sun', 's')}${hhmm()}</div></div>`);
 }
 const cmd = id => CMD.commands.find(c => c.id === id);
@@ -399,7 +451,7 @@ const effLines = e => { const ps = Object.entries(e || {}).filter(([k]) => gOf(k
   const up = ps.filter(([, v]) => v > 0), dn = ps.filter(([, v]) => v < 0), line = (a, cls) => a.length ? `<span class="row t12 nw ${cls}" style="gap:6px;line-height:14px">${a.map(([k, v]) => effChip(k, (v > 0 ? '+' : '−') + Math.abs(v))).join('')}</span>` : '';
   return line(up, 'sub') + line(dn, 'low'); };
 function itemOff(it) {
-  if (it.tired && R().needs.sleepy >= it.tired) return `${nm()}は つかれて うごかない。ねかせて あげよう`;
+  if (it.tired && R().needs.sleepy >= it.tired) return `${nm()}は つかれて ねむそう。ねて げんきに なったら あそべるよ`;
   if (it.price && W().coins < it.price) return short(it.price);
   if (it.limit === 'treat' && R().treatsToday.count >= CMD.limits.treat.per_day) return 'おやつは きょうは もう おしまい。あしたの 4:00 に もどるよ';
   if (it.action === 'yarn' && !S.furniture.some(f => f.name === 'yarn_ball_1x1')) return 'へやに けいとだまが ないよ。もようがえで おいてね';
@@ -453,6 +505,7 @@ document.addEventListener('click', e => {
   if (a === 'tab') { ed.tab = b.dataset.tab; ed.page = 0; renderCatalog(); }
   if (a === 'pg') { ed.page += +b.dataset.d; renderCatalog(); }
   if (a === 'close-ov') closeOv();
+  if (a === 'status' && (ui.mode === 'view' || ui.mode === 'menu')) openStatus();
   if (a === 'setup-done') finishSetup();
   if (a === 'redraw') toast('しさくばんは みほんの すがたで くらします');
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
@@ -499,7 +552,6 @@ box.addEventListener('pointerdown', e => {
   if (m === 'view' || m === 'menu') {
     ptr.coin = hitTest(X, Y, 'coin', 3);
     ptr.hit = ptr.coin ? null : hitTest(X, Y, 'res');
-    if (ptr.hit) ptr.lp = setTimeout(() => { ptr.lp = null; ptr.used = true; openStatus(); }, 500);
   } else if (m === 'edit') editDown(X, Y);
   else if (m === 'treat') treatMove(X, Y);
   else if (m === 'pet') { pt.X = X; pt.Y = Y; }
@@ -700,16 +752,27 @@ function endYarn() {
 // ---------- edit (もようがえ) ----------
 const ed = { snap: null, drag: null, sel: null, tab: 'all', page: 0, from: null };
 const catalogItems = () => Object.entries(M).filter(([n, m]) => (m.kind === 'furniture' || m.kind === 'wall')).map(([n]) => n);
+const roomItems = () => Object.entries(M).filter(([n, m]) => m.kind === 'wallpaper').concat(Object.entries(M).filter(([n, m]) => m.kind === 'flooring')).map(([n]) => n);
+const roomSlot = n => M[n].kind === 'wallpaper' ? 'wallpaper' : 'flooring';
+// かべがみ・床を とりかえるのに いる コイン（いまの ものの 値段は もどる）
+const roomCost = n => furniturePrice(n) - Math.floor(furniturePrice(S.room[roomSlot(n)]) * CMD.coins.furniture.refund);
+function applyRoom(n) {
+  const k = roomSlot(n), old = S.room[k]; if (old === n) return;
+  const back = Math.floor(furniturePrice(old) * CMD.coins.furniture.refund), cost = furniturePrice(n);
+  if (W().coins + back < cost) { say(short(cost - back)); return; }
+  W().coins += back - cost; S.room[k] = n; renderTop(); renderCatalog();
+  say(`${shortLabel(n).replace(/^.*：/, '')}に した（${back - cost >= 0 ? '+' : '−'}${Math.abs(back - cost)}）。`);
+}
 const shortLabel = n => M[n].label.replace(/（.*$/, '');
 function enterEdit(focus) {
-  ed.snap = JSON.stringify(S.furniture); ed.coins = W().coins; ed.sel = null; ed.drag = null; ed.tab = 'all'; ed.page = 0;
+  ed.snap = JSON.stringify({ furniture: S.furniture, room: S.room }); ed.coins = W().coins; ed.sel = null; ed.drag = null; ed.tab = 'all'; ed.page = 0;
   if (focus) { const i = catalogItems().indexOf(focus); ed.page = Math.floor(i / 8); }
   ui.mode = 'edit'; ui.hold = true; res.path = []; res.job = null; res.wait = 1; res.pose = 'idle';
   if (res.on) { res.on = null; res.z = 0; }
   say('かぐを ドラッグして うごかそう。タップで まわす・けす'); render();
 }
 function exitEdit(keep) {
-  if (!keep) { S.furniture = JSON.parse(ed.snap); W().coins = ed.coins; } // やめる：お金も もとに もどす
+  if (!keep) { const s0 = JSON.parse(ed.snap); S.furniture = s0.furniture; S.room = s0.room; W().coins = ed.coins; } // やめる：お金も もとに もどす
   ed.sel = null; ed.drag = null; pop.style.display = 'none';
   ui.mode = 'view'; ui.hold = false;
   // resident must not stand inside furniture
@@ -723,13 +786,13 @@ function exitEdit(keep) {
 }
 function renderCatalog() {
   const own = new Set(Object.values(CH.uses || {}).flat());
-  const all = catalogItems().filter(n => ed.tab === 'all' || (ed.tab === 'own' ? own.has(n) : ed.tab === 'wall' ? M[n].kind === 'wall' : M[n].kind === 'furniture'));
+  const all = ed.tab === 'room' ? roomItems() : catalogItems().filter(n => ed.tab === 'all' || (ed.tab === 'own' ? own.has(n) : ed.tab === 'wall' ? M[n].kind === 'wall' : M[n].kind === 'furniture'));
   const pages = Math.max(1, Math.ceil(all.length / 8)); ed.page = clamp(ed.page, 0, pages - 1);
-  const tabs = [['all', 'すべて'], ['own', (CH.words && CH.words.own_tab) || 'じぶんよう'], ['furn', 'かぐ'], ['wall', 'かべ']];
+  const tabs = [['all', 'すべて'], ['own', (CH.words && CH.words.own_tab) || 'じぶんよう'], ['furn', 'かぐ'], ['wall', 'かべ'], ['room', 'へや']];
   panel.innerHTML = `<div class="win" style="padding:8px 10px">
     <div class="row" style="justify-content:space-between;gap:6px"><div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ed.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="pager" style="margin:0;gap:4px"><button data-act="pg" data-d="-1" aria-label="まえ" ${ed.page ? '' : 'disabled'}>◀</button><button data-act="pg" data-d="1" aria-label="つぎ" ${ed.page < pages - 1 ? '' : 'disabled'}>▶</button></div></div>
-    <div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(n => `<div class="slot${W().coins < furniturePrice(n) ? ' off' : ''}" data-n="${n}"><span class="price row nw">${ic(CMD.coins.icon, 'xs')}${furniturePrice(n)}</span><img src="${IM[n].src}" style="height:${Math.min(30, M[n].h * .6)}px" alt=""><div class="nm nw">${esc(shortLabel(n))}</div></div>`).join('')}</div>
+    <div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(n => { const rm = isRoomKind(n), used = rm && S.room[roomSlot(n)] === n, th = rm ? M[n].thumb : n; return `<div class="slot${used ? ' used' : (rm ? W().coins < roomCost(n) : W().coins < furniturePrice(n)) ? ' off' : ''}" data-n="${n}"><span class="price row nw">${used ? 'つかってる' : `${ic(CMD.coins.icon, 'xs')}${furniturePrice(n)}`}</span><img src="${IM[th].src}" style="height:${rm ? 22 : Math.min(30, M[th].h * .6)}px${rm ? ';top:13px' : ''}" alt=""><div class="nm nw">${esc(shortLabel(n).replace(/^.*：/, ''))}</div></div>`; }).join('')}</div>
     <div class="row" style="gap:8px"><button class="win btn" data-act="edit-cancel" style="flex:1"><span class="row t16 nw">${ic('icon_close', 's')}やめる</span></button><button class="win hot btn" data-act="edit-done" style="flex:1.4"><span class="t16 nw">▶ かんりょう</span></button></div></div>`;
 }
 // catalog → room drag
@@ -737,6 +800,7 @@ panel.addEventListener('pointerdown', e => {
   const s = e.target.closest('.slot'); if (!s || ui.mode !== 'edit') return;
   e.preventDefault(); s.setPointerCapture(e.pointerId);
   const n = s.dataset.n, st = { x0: e.clientX, y0: e.clientY, moved: false };
+  if (isRoomKind(n)) { applyRoom(n); return; } // かべがみ・床は タップで とりかえる
   if (W().coins < furniturePrice(n)) { say(short(furniturePrice(n))); return; }
   const mv = ev => {
     if (!st.moved && Math.hypot(ev.clientX - st.x0, ev.clientY - st.y0) < 8) return;
@@ -746,9 +810,10 @@ panel.addEventListener('pointerdown', e => {
   const up = ev => {
     s.removeEventListener('pointermove', mv); s.removeEventListener('pointerup', up); s.removeEventListener('pointercancel', up);
     if (!st.moved) { // tap: put it somewhere free near the middle
-      const f = { id: 'f' + now(), name: n, a: 0, b: 0, z: isWall({ name: n }) ? 46 : 0, dir: 'right' };
+      const f = { id: 'f' + now(), name: n, a: 0, b: 0, z: isWall({ name: n }) ? Math.round(((M[n].mount || [30, 60])[0] + (M[n].mount || [30, 60])[1]) / 2) : 0, dir: 'right' };
       const order = []; for (let r = 0; r < 8; r++) for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) if (Math.max(Math.abs(a - 3), Math.abs(b - 3)) === r) order.push([a, b]);
-      const spot = order.find(([a, b]) => { f.a = a; f.b = isWall(f) ? 0 : b; return fits(f, null); });
+      const wallSpots = []; for (const L of [false, true]) for (let p = 0; p <= 8 - M[n].foot[0]; p += .5) wallSpots.push([L, p]);
+      const spot = isWall(f) ? wallSpots.find(([L, p]) => { f.dir = L ? 'left' : 'right'; f.a = L ? 0 : p; f.b = L ? p : 0; return fits(f, null); }) : order.find(([a, b]) => { f.a = a; f.b = b; return fits(f, null); });
       if (spot) { pay(furniturePrice(n)); S.furniture.push(f); selectF(f); say(`${shortLabel(n)}を おいた（−${furniturePrice(n)}）。ドラッグで うごかせるよ`); renderCatalog(); } else say('おける ばしょが ないよ');
       return;
     }
@@ -761,14 +826,17 @@ panel.addEventListener('pointerdown', e => {
 });
 function moveDrag(X, Y) {
   const f = ed.drag.f;
-  if (isWall(f)) { f.a = clamp(Math.round(((X - 129) / 16 - footOf(f)[0] / 2) * 10) / 10, 0, 8 - footOf(f)[0]); f.b = 0; f.z = clamp(Math.round(81 + f.a * 8 - Y + M[f.name].H / 2), 30, 60); return; }
+  if (isWall(f)) { // 指が 部屋の まんなかより 左なら 左奥の壁、右なら 右奥の壁
+    const m = M[f.name], w = m.foot[0], L = X < 129, p = clamp(Math.round(((L ? 129 - X : X - 129) / 16 - w / 2) * 10) / 10, 0, 8 - w), [z0, z1] = m.mount || [30, 60];
+    f.dir = L ? 'left' : 'right'; f.a = L ? 0 : p; f.b = L ? p : 0; f.z = clamp(Math.round(81 + p * 8 - Y + m.H / 2), z0, z1); return;
+  }
   const [a, b] = floorAt(X, Y); f.a = Math.round(a - ed.drag.offA); f.b = Math.round(b - ed.drag.offB);
   const [fa, fb] = footOf(f); f.a = clamp(f.a, 0, 8 - fa); f.b = clamp(f.b, 0, 8 - fb);
 }
 function editDown(X, Y) { ptr.hit = hitTest(X, Y, 'f'); }
 function editMove(X, Y) {
   if (!ptr.moved || !ptr.hit) return;
-  if (!ed.drag) { const f = ptr.hit.ref; selectF(null); const [pa, pb] = floorAt(ptr.X0, ptr.Y0); ed.drag = { f, isNew: false, from: { a: f.a, b: f.b, z: f.z }, offA: pa - f.a, offB: pb - f.b, dy: 0 }; }
+  if (!ed.drag) { const f = ptr.hit.ref; selectF(null); const [pa, pb] = floorAt(ptr.X0, ptr.Y0); ed.drag = { f, isNew: false, from: { a: f.a, b: f.b, z: f.z, dir: f.dir }, offA: pa - f.a, offB: pb - f.b, dy: 0 }; }
   moveDrag(X, Y);
 }
 function editUp(X, Y, tap, cancel) {
@@ -786,7 +854,11 @@ function placePop() {
   pop.style.left = clamp(r.left - b.left + x * scale - w / 2, 0, b.width - w) + 'px'; pop.style.top = clamp(r.top - b.top + y * scale - h - 4, 0, b.height - h) + 'px';
 }
 function rotateSel() {
-  const f = ed.sel; if (!f || isWall(f)) return; const a0 = f.a, b0 = f.b;
+  const f = ed.sel; if (!f) return; const a0 = f.a, b0 = f.b;
+  if (isWall(f)) { // 壁かけの「まわす」は 反対の壁へ うつす
+    const d0 = f.dir, z0 = f.z; f.dir = d0 === 'left' ? 'right' : 'left'; f.a = b0; f.b = a0;
+    if (!fits(f, null)) { Object.assign(f, { a: a0, b: b0, dir: d0, z: z0 }); say('むこうの かべには おけないよ'); } placePop(); return;
+  }
   f.dir = f.dir === 'left' ? 'right' : 'left';
   const near = [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]].find(([da, db]) => { f.a = a0 + da; f.b = b0 + db; return fits(f, null); });
   if (!near) { f.a = a0; f.b = b0; f.dir = f.dir === 'left' ? 'right' : 'left'; say('ここでは まわせないよ'); }
@@ -799,18 +871,19 @@ function openOv(html, cls = '') { ov.className = 'on ' + cls; ov.innerHTML = htm
 function closeOv() { ov.className = ''; ov.innerHTML = ''; if (ui.mode === 'camera') { ui.mode = 'view'; render(); } }
 function openStatus() {
   const n = R().needs, a = R().affection, v = (CH.variants || []).find(x => x.id === R().variant);
-  const bar = g => { const p = gVal(g), low = gLow(p), c = low ? LOW_COLOR : g.color; return `<div class="row t16${low ? ' low' : ''}" style="justify-content:space-between;gap:6px">${ic(g.icon)}<span style="flex:1" class="nw">${esc(g.label)}${low ? '！' : ''}</span><span class="gauge stbar">${Array.from({ length: 10 }, (_, j) => `<i style="${j < Math.round(p / 10) ? 'background:' + c : ''}"></i>`).join('')}</span><span class="t12" style="width:34px;text-align:right">${p}%</span></div>`; };
+  const bar = g => { const p = gVal(g), low = gLow(p), c = low ? LOW_COLOR : g.color; return `<div class="row t16" style="justify-content:space-between;gap:6px">${ic(g.icon)}<span style="flex:1" class="nw">${esc(g.label)}</span><span class="gauge stbar">${Array.from({ length: 10 }, (_, j) => `<i style="${j < Math.round(p / 10) ? 'background:' + c : ''}"></i>`).join('')}</span><span class="t12" style="width:34px;text-align:right">${p}%</span></div>`; };
   const mood = n.hunger < 30 ? 'おなかが すいている。「ごはん」を あげよう' : n.sleepy >= 70 ? 'ねむたい きぶん。そっと しておこう' : n.play >= 70 ? 'いまは あそびたい きぶん。<br>「あそぶ」で ねこじゃらしを ふってあげよう！' : n.pet >= 80 ? 'なでてほしい きぶん' : 'のんびり した きぶん';
   const face = poseImg('idle');
   openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%">
     <div class="row" style="gap:14px"><div style="width:76px;height:60px;background:#F2E0BC;border:2px solid #C9A57A;overflow:hidden;flex:none;position:relative"><img src="${resSrc(face)}" style="position:absolute;left:4px;top:4px;width:68px;height:52px;image-rendering:pixelated" alt=""></div>
-    <div style="min-width:0"><div class="t24 nw">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div><div class="t12 nw">なつき Lv.${a.level} <span style="color:#E8726A">${'♥'.repeat(a.level)}${'♡'.repeat(5 - a.level)}</span></div></div></div>
+    <div style="min-width:0"><div class="t24 nw" id="stName">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div><div class="t12 nw">なつき Lv.${a.level} <span style="color:#E8726A">${'♥'.repeat(a.level)}${'♡'.repeat(5 - a.level)}</span></div></div></div>
     <div style="border-top:2px dashed #C9A57A"></div>
     ${CMD.gauges.items.map(bar).join('')}
     <div class="t12 sub">どれも いっぱいほど まんぞく。へって あかく なったら おせわしよう</div>
     <div class="win dark t12" style="padding:8px 12px">${mood}</div>
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button>
     <div class="t12 sub nw" style="text-align:right">${esc(spaceName())}　へやID ${esc(S.roomId)}</div></div>`);
+  fitText(document.getElementById('stName'), 24, 14);
 }
 function showSetup() {
   ui.mode = 'setup';
@@ -838,7 +911,7 @@ function openCamera(act) {
 async function snapshot() {
   const c = document.createElement('canvas'); c.width = 516; c.height = 432 + 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#F2E0BC'; x.fillRect(0, 0, c.width, c.height);
-  x.filter = `brightness(${LIGHT[band()]})`;
+  x.filter = `brightness(${brightness()})`;
   for (const d of draws) {
     if (['grid', 'ghost', 'wand', 'hand'].includes(d.key) || d.key.startsWith('tile') || d.key.startsWith('sp')) continue;
     const el = els.get(d.key); if (!el || !el.complete) continue;
@@ -887,7 +960,7 @@ function start() {
   if (!S.setupDone) showSetup();
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
-  window.__proto = { S: () => S, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, dropCoins, wandOff, reset: () => { localStorage.clear(); location.reload(); } };
+  window.__proto = { S: () => S, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, reset: () => { localStorage.clear(); location.reload(); } };
 }
 boot();
 }
