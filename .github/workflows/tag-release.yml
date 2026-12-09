@@ -1,0 +1,28 @@
+# 公開用リポジトリの main に「公開 vX.Y.Z」のコミットが来たら、そのコミットに vX.Y.Z のタグとリリースを作る。
+# （タグは GitHub 側で作るので、タグを push できない環境からでも公開できる）
+name: 公開のタグをつける
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    # 開発用リポジトリでは動かさない
+    if: github.repository == 'yk-mura/muse-room'
+    runs-on: ubuntu-latest
+    steps:
+      - name: 「公開 vX.Y.Z」のコミットにタグとリリースを作る
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(printf '%s\n' "$MSG" | head -n 1 | sed -nE 's/^公開 (v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p')
+          if [ -z "$VER" ]; then echo "公開のコミットではないので、なにもしません"; exit 0; fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$VER" >/dev/null 2>&1; then echo "$VER はもうあります"; exit 0; fi
+          gh release create "$VER" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VER" \
+            --notes "MUSE.md の素材URLはこのバージョン（$VER）を指しています。"
+          echo "$VER を作りました"
