@@ -37,7 +37,8 @@ Muse がアバターの見た目を知らないときは、アバターの画像
 | `design/screens/` | 画面5枚の画像 |
 | `design/assets_sheet.png` | 素材の一覧 |
 | `assets/` | ゲームで使う画像（PNG / SVG）と `manifest.json` |
-| `data/` | 最初の家具の配置、住人キャラの設定の見本、保存データの見本 |
+| `data/` | 最初の家具の配置、住人キャラの設定の見本、保存データの見本、コマンドとゲージ |
+| `reference/` | MUSE.md どおりに作った、動く見本（Muse が動きを確かめるため。MUSE.md「0-1」） |
 | `fonts/` | DotGothic16（SIL Open Font License、`fonts/OFL.txt`） |
 | `LICENSE` | ライセンス |
 
@@ -45,6 +46,7 @@ SVG は Figma にドラッグすると、編集できる図形として取り込
 
 ## ライセンス
 
+- プログラム（`reference/`）：MIT License
 - 素材と文書（`assets/`・`design/`・`data/`・`MUSE.md`）：CC BY 4.0。使うときは「muse-room by yk-mura（CC BY 4.0）」と表示してください
 - フォント（DotGothic16）：SIL Open Font License 1.1
 

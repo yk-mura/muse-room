@@ -20,7 +20,7 @@
    "fingerprint": "a91f03c2",
    "drawnAt": "2026-12-09T10:00:00+09:00"
   },
-  "character": "（character.json の中身をそのまま入れる。sprites には各ポーズの画像を data URL か URL で入れる）",
+  "character": "（character.json の中身をそのまま入れる。sprites には、描いた各ポーズの絵を data URL で入れる。PNG の大きさは size のちょうど2倍）",
   "variant": "normal",
   "a": 3.4,
   "b": 1.1,
@@ -41,6 +41,16 @@
    "count": 2
   }
  },
+ "wallet": {
+  "coins": 135,
+  "dailyDate": "2026-12-09",
+  "photoDate": "2026-12-08",
+  "lastDrop": "2026-12-09T21:00:00+09:00"
+ },
+ "drops": [
+  { "id": "c1", "a": 5, "b": 6 },
+  { "id": "c2", "a": 1, "b": 4 }
+ ],
  "furniture": [
   {
    "uid": "f1",

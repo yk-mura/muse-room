@@ -1,22 +1,22 @@
 {
- "note": "コマンドとメニュー。将来は Muse がアバターに合わせて中身（items）を作る。いまはこの内容で決め打ち。action は スペースが用意する動きの種類で、items はそれを組み合わせるだけにする。",
+ "note": "コマンドとメニュー。effect は保存する値（needs）の増減で、どの項目も「何かが増えるかわりに 何かが減る」か「コインがかかる」ようにする。price はコイン。将来は Muse がアバターに合わせて中身（items）を作る。いまはこの内容で決め打ち。action は スペースが用意する動きの種類で、items はそれを組み合わせるだけにする。",
  "commands": [
   {
    "id": "feed", "label": "ごはん", "icon": "icon_food",
    "items": [
-    { "id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "effect": { "hunger": 60 }, "text": "ごはんざらを いっぱいにする" },
-    { "id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "effect": { "affection": 5 }, "limit": "treat" },
-    { "id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "effect": { "affection": 3, "hunger": 15 }, "limit": "treat" },
-    { "id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "effect": { "affection": 8 }, "limit": "treat", "favorite": true }
+    { "id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "price": 10, "effect": { "hunger": 60, "sleepy": 10 }, "text": "ごはんざらを いっぱいにする" },
+    { "id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "price": 5, "effect": { "affection": 5, "hunger": 5 }, "limit": "treat" },
+    { "id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "price": 8, "effect": { "affection": 3, "hunger": 15 }, "limit": "treat" },
+    { "id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "price": 15, "effect": { "affection": 8 }, "limit": "treat", "favorite": true }
    ]
   },
   {
    "id": "play", "label": "あそぶ", "icon": "icon_toy",
    "items": [
-    { "id": "pet", "label": "なでる", "action": "pet", "icon": "icon_heart", "effect": { "pet": -15, "affection": 1 }, "text": "てで なでる" },
+    { "id": "pet", "label": "なでる", "action": "pet", "icon": "icon_hand", "effect": { "pet": -15, "sleepy": 5, "affection": 1 }, "text": "てで なでる" },
     { "id": "call", "label": "よびかける", "action": "call", "icon": "icon_call", "text": "なまえを よぶ" },
-    { "id": "wand", "label": "ねこじゃらし", "action": "wand", "icon": "icon_toy", "image": "toy_wand", "effect": { "play": -40, "affection": 3 }, "text": "ふって とびかからせる" },
-    { "id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": { "play": -25, "affection": 2 }, "text": "はじいて ころがす" }
+    { "id": "wand", "label": "ねこじゃらし", "action": "wand", "icon": "icon_toy", "image": "toy_wand", "effect": { "play": -40, "sleepy": 20, "hunger": -10, "affection": 3 }, "tired": 90, "text": "ふって とびかからせる" },
+    { "id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": { "play": -25, "sleepy": 10, "hunger": -5, "affection": 2 }, "tired": 90, "text": "はじいて ころがす" }
    ]
   },
   {
@@ -28,5 +28,29 @@
   },
   { "id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit" }
  ],
+ "gauges": {
+  "note": "画面に出すゲージ。どれも「いっぱい＝まんぞく」で見せる。保存する値（needs）はそのままで、invert が true のものは 100 − 値 を出す。low 以下になったら赤と「！」。label は4文字まで（01 で1行に入るように）。文言を変えるときはここだけ直す",
+  "low": 30,
+  "items": [
+   { "need": "hunger", "label": "まんぷく", "icon": "icon_food", "color": "#E8726A", "invert": false },
+   { "need": "sleepy", "label": "げんき", "icon": "icon_moon", "color": "#6A7FC4", "invert": true },
+   { "need": "play", "label": "たのしい", "icon": "icon_yarn", "color": "#F7B23A", "invert": true },
+   { "need": "pet", "label": "しあわせ", "icon": "icon_heart", "color": "#E8726A", "invert": true }
+  ]
+ },
+ "coins": {
+  "note": "コイン。ごはん・おやつ（price）と、もようがえで新しく置く家具（furniture）に使う。増やす方法は4つ：へやに落ちるコイン（drop）・毎日のおこづかい（daily）・あそぶ（wand_catch・yarn_catch）・しゃしん（photo）",
+  "label": "コイン", "icon": "icon_coin", "start": 100,
+  "drop": { "image": "coin_1x1", "every_min": 60, "amount": 5, "max": 5 },
+  "daily": { "amount": 30, "reset": "04:00" },
+  "wand_catch": 2,
+  "yarn_catch": 1, "yarn_max": 5,
+  "photo": { "amount": 20, "per_day": 1 },
+  "furniture": {
+   "note": "もようがえで カタログから新しく置くときの値段。ここにない家具は 床のマス1つにつき 20、壁かけは 30。しまう（削除・うる）と 買った値段が そのまま もどる。「やめる」でも全部もどる。うごかす・まわすは ただ",
+   "refund": 1,
+   "prices": { "cat_bed_1x1": 40, "cat_tower_1x1": 120, "scratcher_1x1": 30, "cardboard_box_1x1": 10, "food_bowl_1x1": 10, "water_bowl_1x1": 10, "litter_box_1x1": 30, "yarn_ball_1x1": 15, "sofa_2x1": 150, "bed_2x1": 150, "desk_2x1": 100, "chair_1x1": 40, "bookshelf_2x1": 120, "plant_1x1": 40, "floor_lamp_1x1": 50, "rug_2x2": 60, "catwalk_shelf_wall": 80, "clock_wall": 50, "picture_wall": 40 }
+  }
+ },
  "limits": { "treat": { "per_day": 3, "reset": "04:00", "text": "おやつ（にぼし・ささみ・かつおぶし）は あわせて 1日3かい" } }
 }
