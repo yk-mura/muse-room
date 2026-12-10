@@ -203,9 +203,9 @@
   {
    "uid": "f3",
    "name": "clock_wall",
-   "a": 5.4,
+   "a": 5,
    "b": 0,
-   "z": 50,
+   "z": 48,
    "dir": "right"
   },
   {
@@ -302,7 +302,7 @@
     {
      "id": "y0",
      "name": "door_wood_wall",
-     "a": 4.6,
+     "a": 4.3,
      "b": 0,
      "z": 0,
      "dir": "right"
@@ -310,7 +310,7 @@
     {
      "id": "y1",
      "name": "window_single_wall",
-     "a": 1.4,
+     "a": 1.2,
      "b": 0,
      "z": 33,
      "dir": "right"
@@ -349,7 +349,7 @@
     {
      "id": "r2_0",
      "name": "window_double_wall",
-     "a": 1.9,
+     "a": 2.05,
      "b": 0,
      "z": 24,
      "dir": "right"
@@ -358,7 +358,7 @@
      "id": "r2_2",
      "name": "door_wood_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "z": 0,
      "dir": "left"
     }

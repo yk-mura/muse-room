@@ -14,6 +14,7 @@ const floorAt = (X, Y) => { const x = (X - 129) / 16, y = (Y - 81) / 8; return [
 
 let M, CMD, CH, START, PAL, THEMES, SAMPLES, OFFICIAL, SEA;
 const IM = {}; // name -> {el, mask, w, h, src}
+const dotsMemo = {}, maskMemo = {}, lightMemo = { k: null }; // あかり用：1ドット＝1点の 絵・ガラス・光る ところ
 const now = () => Date.now();
 
 // ---------- loading ----------
@@ -26,7 +27,7 @@ function maskOf(el, w, h) {
   return m;
 }
 // fall：窓の 空の ドットに ふらせる もの（{ kind: 'rain' | 'snow', fr: 0〜3 }）。1ドット＝画像の 2px
-function recolor(el, map, fall) {
+function recolor(el, map, fall, post) {
   const c = document.createElement('canvas'); c.width = el.naturalWidth || el.width; c.height = el.naturalHeight || el.height; const x = c.getContext('2d');
   x.drawImage(el, 0, 0); const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
   const pairs = Object.entries(map).map(([f, t]) => [parseInt(f.slice(1), 16), parseInt(t.slice(1), 16)]), skyV = SKYC.map(h => parseInt(h.slice(1), 16));
@@ -38,7 +39,7 @@ function recolor(el, map, fall) {
     }
     if (v >= 0) for (const [f, t] of pairs) if (v === f) { d[i] = t >> 16; d[i + 1] = (t >> 8) & 255; d[i + 2] = t & 255; break; }
   }
-  x.putImageData(id, 0, 0); return c.toDataURL();
+  x.putImageData(id, 0, 0); if (post) post(x); return c.toDataURL();
 }
 function wandFallback() { // MUSE.md 4-1: if toy_wand can't be read, draw a stick and a yellow feather
   const c = document.createElement('canvas'); c.width = 72; c.height = 72; const x = c.getContext('2d');
@@ -89,7 +90,7 @@ function load() {
   // いまの 家具リストに ない もの（けされた 公式家具・とどかなかった 家具）は すてずに parked に よけておく。もどってきたら へやに もどす
   if (!Array.isArray(S.parked)) S.parked = [];
   S.parked.push(...S.furniture.filter(f => !M[f.name])); S.furniture = S.furniture.filter(f => M[f.name]);
-  S.parked = S.parked.filter(f => { if ((f.room !== undefined && f.room !== S.here) || !M[f.name] || !fits(f, null)) return true; delete f.room; S.furniture.push(f); return false; });
+  S.parked = S.parked.filter(f => { if ((f.room !== undefined && f.room !== S.here) || !M[f.name] || !(isWall(f) ? gridWall(f, S.furniture, isYard()) : fits(f, null))) return true; delete f.room; S.furniture.push(f); return false; });
   if (isNew) setupRoom();
   // あとから ふえた ところ（ない 保存データは ここで たす。しらない キーは そのまま のこす）
   if (!S.space) S.space = { name: '', builtFrom: 'proto', dataVersion: 'proto', mods: [] }; cleanInbox();
@@ -106,7 +107,7 @@ function load() {
   if (!S.room) { S.room = { ...START.room }; START.furniture.filter(f => M[f.name].window || M[f.name].door).forEach((f, i) => S.furniture.push({ id: 'fx' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })); }
   // アバターの いろが なかった ころの 保存データ：いろは おぼえるが、みためは かえない（へやタブで「アバターの いろ」に できる）
   // かべがみ・床が リストに ない ときは いつもの ものを 見せて、なまえは room.parked に とっておく（もどったら もどす）
-  ensureRooms(); ensureOrder(); fixLook(S.room, isYard()); loadRooms();
+  ensureRooms(); ensureOrder(); fixLook(S.room, isYard()); loadRooms(); S.rooms.forEach((r, i) => gridRoomWalls(i === S.here ? S.furniture : r.furniture || [], isYard(i), i));
   if (R.roomNo === undefined) R.roomNo = S.here;
   if (S.room.palette === undefined) { const pl = paletteOf(S.resident.avatar) || (S.resident.avatar.source === 'sample' && SAMPLE_AV()[0] ? paletteOf(SAMPLE_AV()[0]) : null); S.room.palette = pl; S.room.tint = false; }
   dropCoins(); awayInfo.drops = S.drops.length - awayInfo.drops; S.lastDay = dayKey();
@@ -126,7 +127,6 @@ const spaceName = () => `${S.resident.avatar.name || S.resident.name}の部屋`;
 let bandOverride = null; // デバッグ画面で じかんたいを きめる
 const band = () => { if (bandOverride) return bandOverride; const h = new Date().getHours(); return h >= 5 && h < 10 ? 'あさ' : h >= 10 && h < 16 ? 'ひる' : h >= 16 && h < 19 ? 'ゆうがた' : 'よる'; };
 const SKY = { あさ: ['#F4B98F', '#F8CBA6', '#FBE0C6'], ゆうがた: ['#E9875A', '#F0A57A', '#F6C59D'], よる: ['#26305A', '#2E3A6A', '#3E4C80'] };
-const LIGHT = { あさ: .95, ひる: 1, ゆうがた: .85, よる: .65 };
 // ---------- いろ：窓の 空（時間帯）と アバターの いろ（MUSE.md 1-7） ----------
 const hx2 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const toHex = v => '#' + v.map(x => clamp(Math.round(x), 0, 255).toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -169,13 +169,33 @@ function tintMap(n, tp) {
 }
 const SKYC = ['#6FBCE6', '#97D0EE', '#C3E6F5'];
 const srcCache = {};
-function srcOf(n, b = band()) {
+let clockOverride = null; // テスト・デバッグ用の 時刻（Date）
+// 時計の 針（MUSE.md 1-6 clock）：いまの 時・分を ドットの 線で かく。ふん（分）が かわったら かきなおす
+// 左右反転して 置く ときは 角度を はんたいに して かく（反転すると ただしい 向きに なる）
+function clockAngles(d = clockOverride || new Date()) { const m = d.getMinutes(), h = d.getHours() % 12 + m / 60; return { key: d.getHours() * 60 + m, hour: h / 12, min: m / 60 }; }
+function clockHands(n, flip, t) {
+  const C = M[n].clock, cx = Math.round(C.c[0]), cy = Math.round(C.c[1]), out = [];
+  const hand = (turn, len) => {
+    const a = (flip ? -1 : 1) * turn * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+    let x0 = cx, y0 = cy; const x1 = Math.round(C.c[0] + len * (s * C.u[0] + c * C.v[0])), y1 = Math.round(C.c[1] + len * (s * C.u[1] + c * C.v[1]));
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (let i = 0; i < 99; i++) { out.push([x0, y0]); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  };
+  hand(t.min, C.min); hand(t.hour, C.hour);
+  return out;
+}
+function srcOf(n, b = band(), flip = false) {
   const I = IM[n]; if (!I || !I.el) return I ? I.src : '';
   const wx = M[n].window ? weather() : null, wsky = wx && wx.sky ? wx.sky[b === 'よる' ? 'night' : 'day'] : null;
   const sky = M[n].window && (b !== 'ひる' || wsky), tp = M[n].tint ? curTint() : null, fall = wx && wx.fall ? { kind: wx.fall, fr: Math.floor(clock * 4) % 4 } : null;
-  if (!sky && !tp && !fall) return I.src;
-  const k = n + '|' + (sky ? b + (wx ? wx.id : '') : '') + '|' + (tp ? tp.key : '') + '|' + (fall ? fall.kind + fall.fr : '');
-  if (!srcCache[k]) { const map = tp ? tintMap(n, tp) : {}; if (sky) SKYC.forEach((c, i) => { map[c] = (wsky || SKY[b])[i]; }); srcCache[k] = recolor(I.el, map, fall); }
+  const ck = M[n].clock ? clockAngles() : null;
+  if (!sky && !tp && !fall && !ck) return I.src;
+  const k = n + '|' + (sky ? b + (wx ? wx.id : '') : '') + '|' + (tp ? tp.key : '') + '|' + (fall ? fall.kind + fall.fr : '') + '|' + (ck ? ck.key + (flip ? 'r' : '') : '');
+  if (!srcCache[k]) {
+    if (ck) for (const c of Object.keys(srcCache)) if (c.startsWith(n + '|') && !c.endsWith('|' + ck.key) && !c.endsWith('|' + ck.key + 'r')) delete srcCache[c]; // ふるい 時刻は すてる
+    const map = tp ? tintMap(n, tp) : {}; if (sky) SKYC.forEach((c, i) => { map[c] = (wsky || SKY[b])[i]; });
+    srcCache[k] = recolor(I.el, map, fall, ck && (x => { x.fillStyle = M[n].clock.color; for (const [px, py] of clockHands(n, flip, ck)) x.fillRect(px * 2, py * 2, 2, 2); }));
+  }
   return srcCache[k];
 }
 
@@ -200,6 +220,7 @@ function registerCustom(r) {
   if (r.light) { meta.light = true; meta.states = { off: { image: r.name + '_off' } }; put(r.name + '_off', drawCustom(r, true), { kind: 'state', state_of: r.name, foot: r.foot, H: r.H, label: r.label, custom: true }); }
   put(r.name, drawCustom(r, false), meta);
   for (const k of Object.keys(srcCache)) if (k.startsWith(r.name + '|') || k.startsWith(r.name + '_off|')) delete srcCache[k];
+  for (const n of [r.name, r.name + '_off']) { delete dotsMemo[n]; delete maskMemo['g|' + n]; delete maskMemo['l|' + n]; } lightMemo.k = null;
 }
 function unregisterCustom(n) { delete M[n]; delete IM[n]; delete M[n + '_off']; delete IM[n + '_off']; }
 // Muse が 設計図を とどける 入り口。きまりに あえば S.custom に 入れて カタログの「オーダー」に ならべる
@@ -232,7 +253,7 @@ function starterRoom(theme) {
     const g = { id: 'g' + out.length, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' }, wall = m.kind === 'wall';
     if (wall) { const [z0, z1] = m.mount || [30, 60]; g.z = clamp(g.z, z0, z1); }
     const nWall = out.filter(isWall).length;
-    if ((wall ? nWall >= rule.max_wall : out.length - nWall >= rule.max_furniture) || !fits(g, null, out)) { dropped.push(f.name); continue; }
+    if ((wall ? nWall >= rule.max_wall : out.length - nWall >= rule.max_furniture) || !(wall ? (onGrid(g) && fits(g, null, out)) || gridWall(g, out, false) : fits(g, null, out))) { dropped.push(f.name); continue; }
     out.push(g);
   }
   const build = CH.build, has = k => k === 'eat' ? out.some(f => f.name === rule.required.eat) : out.some(f => { const u = (M[f.name].use || {})[k]; return u && (u === 'any' || u === build); });
@@ -321,6 +342,28 @@ function pickCoin(d) {
 // ---------- room model ----------
 const footOf = f => { const m = M[f.name], [fa, fb] = m.foot; return f.dir === 'left' ? [fb, fa] : [fa, fb]; };
 const isWall = f => M[f.name].kind === 'wall';
+// 壁の マス目：よこは 1マス ごと（壁かけは はばを 切りあげた マス数の まんなかに おく）、たては 8ドット ごと（mount の はんいの なか）
+const WALL_ROW = 8;
+const wallCols = m => Math.max(1, Math.ceil(m.foot[0] - 1e-6));
+const wallOff = m => Math.round((wallCols(m) - m.foot[0]) / 2 * 100) / 100;
+function wallZ(m, z) { const [z0, z1] = m.mount || [30, 60]; if (z0 === z1) return z0; const lo = Math.ceil(z0 / WALL_ROW) * WALL_ROW, hi = Math.floor(z1 / WALL_ROW) * WALL_ROW; return lo > hi ? clamp(Math.round(z), z0, z1) : clamp(Math.round(z / WALL_ROW) * WALL_ROW, lo, hi); }
+function wallAt(f, col) { const p = Math.round((col + wallOff(M[f.name])) * 100) / 100; if (f.dir === 'left') { f.a = 0; f.b = p; } else { f.a = p; f.b = 0; } }
+const wallCol = f => Math.round((f.dir === 'left' ? f.b : f.a) - wallOff(M[f.name]));
+const onGrid = f => { const m = M[f.name], p = f.dir === 'left' ? f.b : f.a; return Math.abs(p - (wallCol(f) + wallOff(m))) < .005 && (f.z || 0) === wallZ(m, f.z || 0); };
+// マス目に ない 壁かけ（0.1 きざみの ころの 保存データ）を いちばん ちかい あいている マス目へ。おなじ 壁 → 反対の 壁の じゅん。どこにも なければ false
+function gridWall(f, list, yard) {
+  const m = M[f.name], n = wallCols(m), L0 = f.dir === 'left', c0 = Math.round((L0 ? f.b : f.a) - wallOff(m)), tries = [];
+  f.z = wallZ(m, f.z || 0);
+  for (const L of yard ? [false] : [L0, !L0]) for (let c = 0; c + n <= 8; c++) tries.push([L, c, (L !== L0) * 100 + Math.abs(c - c0)]);
+  tries.sort((x, y) => x[2] - y[2]);
+  for (const [L, c] of tries) { f.dir = L ? 'left' : 'right'; wallAt(f, c); if (fits(f, null, list, yard)) return true; }
+  return false;
+}
+function gridRoomWalls(list, yard, i) { // へやの 壁かけを マス目に。おけない ものは すてずに parked へ
+  const keep = list.filter(f => !isWall(f));
+  for (const f of list.filter(isWall)) { if ((onGrid(f) && fits(f, null, keep, yard)) || gridWall(f, keep, yard)) keep.push(f); else S.parked.push({ ...f, room: i }); }
+  const ok = list.filter(f => keep.includes(f)); list.splice(0, list.length, ...ok);
+}
 const under = f => !!M[f.name].under;
 function blockedSet(ignore) {
   const s = new Set();
@@ -329,10 +372,10 @@ function blockedSet(ignore) {
 }
 function fits(f, ignore, list = S.furniture, yard = list === S.furniture && isYard()) {
   const [fa, fb] = footOf(f);
-  if (isWall(f)) { // 右奥の壁（dir right・b＝0）は a に そって、左奥の壁（dir left・a＝0）は b に そって ならぶ。そとは 右奥（家の そとかべ）だけ
-    const L = f.dir === 'left', p = L ? f.b : f.a, w = M[f.name].foot[0];
-    if ((L && yard) || (L ? f.a : f.b) !== 0 || p < 0 || p + w > 8) return false;
-    return !list.some(o => o !== ignore && o !== f && isWall(o) && (o.dir === 'left') === L && p < (L ? o.b : o.a) + M[o.name].foot[0] && (L ? o.b : o.a) < p + w);
+  if (isWall(f)) { // 右奥の壁（dir right・b＝0）は a に そって、左奥の壁（dir left・a＝0）は b に そって ならぶ。そとは 右奥（家の そとかべ）だけ。壁の マス目（よこ 1マス・たて 8ドット）に あわせる
+    const L = f.dir === 'left', m = M[f.name], c = wallCol(f), n = wallCols(m);
+    if ((L && yard) || (L ? f.a : f.b) !== 0 || !onGrid(f) || c < 0 || c + n > 8) return false;
+    return !list.some(o => o !== ignore && o !== f && isWall(o) && (o.dir === 'left') === L && c < wallCol(o) + wallCols(M[o.name]) && wallCol(o) < c + n && f.z < (o.z || 0) + M[o.name].H && (o.z || 0) < f.z + m.H);
   }
   if (f.a < 0 || f.b < 0 || f.a + fa > 8 || f.b + fb > 8) return false;
   for (const o of list) {
@@ -358,24 +401,101 @@ function bfs(from, goalFn, allowGoalBlocked) {
   }
   return null;
 }
-// ランプ（manifest の light）：ひる いがいは 明かりを つけて、へやを 明るくし（＋0.2、1 まで）、まわりの床に 明かりを しく
+// ---------- あかり（MUSE.md 6-2）：ランプの 光だまり・窓の 日なた・時間帯の 暗さ ----------
+// 床と 壁の 1ドット ずつ、その 点が 部屋の どこ（床 a,b／壁 a or b,z）かを もとめて、光の 強さを 3だん＋ふち に まとめる。
+// 光は screen 合成の いろで かさね（床は 家具の 下、壁は 壁かけの 下）、暗さは 一番 上に multiply 合成で かさねる（ふきだし・こうかより 下）
+const LT = () => Object.assign({ steps: [.12, .4, .7], strength: [0, .14, .26, .4], undark: [0, .3, .55, .8], wall: { reach: .7, tall: .5, top: 1 }, colors: { lamp: '#FFC874', fire: '#FF9A50', xmas: '#FFD890' }, dark: { あさ: '#F8F4EE', ゆうがた: '#ECD6C8', よる: '#A4ACD8' }, glow: { r: 2, h: .6, color: 'lamp' }, sun: { あさ: { color: '#FFF2CC', k: .06, s: -.03 }, ひる: { color: '#FFEFA0', k: .035, s: 0 }, ゆうがた: { color: '#FFAA5A', k: .065, s: .035 }, strength: .55 } }, CMD.light || {});
+const ZU = Math.hypot(16, 8); // 高さ（ドット）を マスに なおす 数
 const lampsOn = () => band() !== 'ひる';
 const lamps = () => lampsOn() ? S.furniture.filter(f => M[f.name].light) : [];
-const brightness = () => Math.min(1, LIGHT[band()] * ((weather() || {}).brightness || 1) + (lamps().length ? .2 : 0));
-function lampGlow() {
-  const t = new Map();
-  for (const f of lamps()) for (let a = f.a - 2; a <= f.a + 2; a++) for (let b = f.b - 2; b <= f.b + 2; b++) {
-    if (a < 0 || b < 0 || a > 7 || b > 7) continue; const d = Math.max(Math.abs(a - f.a), Math.abs(b - f.b)); if (!d || Math.abs(a - f.a) + Math.abs(b - f.b) > 3) continue;
-    const k = a + ',' + b, n = d === 1 ? 'light_glow_1x1' : 'light_glow_dim_1x1'; if (t.get(k) !== 'light_glow_1x1') t.set(k, n);
-  }
-  return [...t].map(([k, n]) => { const [a, b] = k.split(',').map(Number); return { a, b, n }; });
+const darkColor = () => { const c = LT().dark[band()], w = (weather() || {}).brightness || 1; return c || w < 1 ? hx2(c || '#FFFFFF').map(v => v / 255 * w) : null; };
+function dotsOf(n) { // 画像を 1ドット＝1点で 読む（2×2 の かたまりの 左上）
+  if (dotsMemo[n]) return dotsMemo[n]; const I = IM[n], m = M[n]; if (!I || !I.el) return null;
+  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(I.el, 0, 0, m.w, m.h);
+  return (dotsMemo[n] = x.getImageData(0, 0, m.w, m.h).data);
 }
-// 日なたは いちばん はじめに 置いてある 窓の まえに 出る（窓が なければ 出ない）
+function glassOf(n) { // 窓の ガラス（空の 3色の ドット）
+  const k = 'g|' + n; if (maskMemo[k]) return maskMemo[k]; const d = dotsOf(n); if (!d) return null; const sky = new Set(SKYC), m = new Uint8Array(M[n].w * M[n].h);
+  for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 128 && sky.has(toHex([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]])) ? 1 : 0; return (maskMemo[k] = m);
+}
+function litOf(n) { // 光って いる ドット：明かりが ついた 絵と 消えた 絵で ちがう ところ
+  const k = 'l|' + n; if (maskMemo[k]) return maskMemo[k]; const on = dotsOf(n), off = M[n].states && M[n].states.off && dotsOf(M[n].states.off.image); if (!on) return null; const m = new Uint8Array(M[n].w * M[n].h);
+  for (let i = 0; i < m.length; i++) { const j = i * 4; m[i] = on[j + 3] > 128 && (!off || off[j + 3] <= 128 || on[j] !== off[j] || on[j + 1] !== off[j + 1] || on[j + 2] !== off[j + 2]) ? 1 : 0; } return (maskMemo[k] = m);
+}
+// 画面の ドット (x, y) が 部屋の どこか：床 { t:'f', a, b }、壁 { t:'w', a, b, z }（左奥は a＝0、右奥は b＝0）
+function surfAt(x, y, yard) {
+  const X = x + .5, Y = y + .5, u = (X - 129) / 16, v = (Y - 81) / 8, a = (u + v) / 2, b = (v - u) / 2;
+  if (a >= 0 && b >= 0 && a <= 8 && b <= 8) return { t: 'f', a, b, z: 0 };
+  if (X < 129) { if (yard) return null; const q = (129 - X) / 16, z = 81 + q * 8 - Y; return q <= 8 && z >= 0 && z <= 80 ? { t: 'w', a: 0, b: q, z } : null; }
+  const q = (X - 129) / 16, z = 81 + q * 8 - Y; return q <= 8 && z >= 0 && z <= 80 ? { t: 'w', a: q, b: 0, z } : null;
+}
+// 明かりの もと：床の 家具は 足もとの まんなか、壁かけは 壁の 0.2 マス 手前。高さ h（ドット）は manifest の glow.h
+function lightSrcs() {
+  const L = LT();
+  return lamps().map(f => {
+    const m = M[f.name], g = Object.assign({}, L.glow, { h: (m.H || 0) * L.glow.h }, m.glow || {}); let a, b, h;
+    if (isWall(f)) { const left = f.dir === 'left', w = m.foot[0], p = left ? f.b : f.a; a = left ? .2 : p + w / 2; b = left ? p + w / 2 : .2; h = (f.z || 0) + g.h; }
+    else { const [fa, fb] = footOf(f); a = f.a + fa / 2; b = f.b + fb / 2; h = g.h; }
+    return { a, b, h, r: g.r, color: hx2(L.colors[g.color] || L.colors.lamp).map(v => v / 255), f };
+  });
+}
+// 光の 強さ（0〜1）→ だん（0：なし、1〜3。ふち は いちまつ の 1）
+const stepOf = (I, x, y, top = 3, edge = true) => { const s = LT().steps; return Math.min(top, I > s[2] ? 3 : I > s[1] ? 2 : I > s[0] ? 1 : edge && I > 0 && (x + y) % 2 === 0 ? 1 : 0); };
+// 窓の 日なた：床の 点から 窓へ 光を さかのぼり、ガラスに あたれば 日なた（窓の 形・さんの かげが そのまま うつる）
+function sunGlass(yard, bd = band(), any) {
+  const sp = LT().sun[bd]; if (yard || !sp || (!any && (weather() || {}).sun === false)) return null;
+  const wins = S.furniture.filter(f => M[f.name].window); if (!wins.length) return null;
+  const G = { L: new Uint8Array(258 * 216), R: new Uint8Array(258 * 216) };
+  for (const f of wins) { const m = M[f.name], gm = glassOf(f.name), d = placeImg(f.name, f, { foot: footOf(f) }), fl = f.dir === 'left', T = fl ? G.L : G.R; if (!gm) continue;
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (gm[j * m.w + i]) { const x = d.x + (fl ? m.w - 1 - i : i), y = d.y + j; if (x >= 0 && x < 258 && y >= 0 && y < 216) T[y * 258 + x] = 1; } }
+  return { sp, G, first: wins[0] };
+}
+function sunHit(sg, a, b, only) { // 床 (a, b) に 日が さすか（only：その 窓だけ）
+  const { sp, G } = sg, hit = (left) => { const z = (left ? a : b) / sp.k; if (z < 0 || z > 80) return false; const q = (left ? b : a) - z * sp.s, [x, y] = left ? P(0, q, z) : P(q, 0, z), X = Math.floor(x), Y = Math.floor(y);
+    if (X < 0 || X >= 258 || Y < 0 || Y >= 216 || !(left ? G.L : G.R)[Y * 258 + X]) return false; if (!only) return true; const d = placeImg(only.name, only, { foot: footOf(only) }); return (only.dir === 'left') === left && X >= d.x && X < d.x + M[only.name].w && Y >= d.y && Y < d.y + M[only.name].h; };
+  return hit(false) || hit(true);
+}
+function lightKey() {
+  const yard = isYard(), rm = S.room || START.room, wx = weather() || {};
+  return [band(), wx.id, wx.sun, wx.brightness, yard, rm.base, rm.flooring, rm.wallpaper, ...S.furniture.filter(f => M[f.name].light || M[f.name].window).map(f => [f.name, f.a, f.b, f.z, f.dir].join(':'))].join('|');
+}
+// lightLayers()：{ floor, wall, dark }（どれも 258×216 の 絵の dataURL か null）と、たしかめ用の かず
+function lightLayers() {
+  const key = lightKey(); if (lightMemo.k === key) return lightMemo.v;
+  const L = LT(), yard = isYard(), srcs = lightSrcs(), sg = sunGlass(yard), D = darkColor(), W = 258, H = 216;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H); return { c, x, im, n: 0 }; };
+  const Fl = mk(), Wl = mk(), Dk = D ? mk() : null, rm = S.room || START.room, sil = [rm.base && M[rm.base] ? rm.base : 'room_8x8', rm.flooring, rm.wallpaper].map(n => IM[n] && IM[n].mask).filter(Boolean);
+  const sunC = sg ? hx2(sg.sp.color).map(v => v / 255 * L.sun.strength) : null; let sunN = 0;
+  // 光って いる ドット（ランプの かさ・火）は 暗く しない
+  const holes = new Uint8Array(W * H);
+  if (D) for (const s of srcs) { const n = s.f.name, m = M[n], lm = litOf(n), d = placeImg(n, s.f, { foot: footOf(s.f) }), fl = s.f.dir === 'left'; if (!lm) continue;
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (lm[j * m.w + i]) { const x = d.x + (fl ? m.w - 1 - i : i), y = d.y + j; if (x >= 0 && x < W && y >= 0 && y < H) holes[y * W + x] = 1; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = y * W + x, s = surfAt(x, y, yard); let lv = 0, col = null;
+    if (s) for (const q of srcs) { const fl = s.t === 'f', d = fl ? Math.hypot(s.a - q.a, s.b - q.b) : Math.hypot(s.a - q.a, s.b - q.b, (s.z - q.h) / ZU * L.wall.tall) / L.wall.reach, st = fl ? stepOf(1 - d / q.r, x, y) : stepOf(1 - d / q.r, x, y, L.wall.top, false); if (st > lv) { lv = st; col = q.color; } }
+    let c = lv ? col.map(v => v * L.strength[lv]) : null;
+    if (s && s.t === 'f' && sg && sunHit(sg, s.a, s.b)) { c = c ? c.map((v, i) => 1 - (1 - v) * (1 - sunC[i])) : sunC; sunN++; }
+    if (c) { const T = s.t === 'f' ? Fl : Wl, p = o * 4; T.im.data[p] = c[0] * 255; T.im.data[p + 1] = c[1] * 255; T.im.data[p + 2] = c[2] * 255; T.im.data[p + 3] = 255; T.n++; }
+    if (Dk && sil.some(m => m[o])) { const u = holes[o] ? 1 : L.undark[lv], p = o * 4; Dk.im.data[p] = (D[0] + (1 - D[0]) * u) * 255; Dk.im.data[p + 1] = (D[1] + (1 - D[1]) * u) * 255; Dk.im.data[p + 2] = (D[2] + (1 - D[2]) * u) * 255; Dk.im.data[p + 3] = 255; }
+  }
+  const out = T => { if (!T || !T.n && T !== Dk) return null; T.x.putImageData(T.im, 0, 0); return T.c.toDataURL(); };
+  lightMemo.k = key; return (lightMemo.v = { floor: out(Fl), wall: out(Wl), dark: Dk ? out(Dk) : null, n: { floor: Fl.n, wall: Wl.n, sun: sunN, holes: holes.reduce((p, v) => p + v, 0) } });
+}
+const lampGlow = () => lightLayers().n; // たしかめ用
+// 日なたの ばしょ（住人が くつろぐ・はちうえ）：いちばん はじめの 窓の 日なたが いちばん 多く かかる 2×1 マス（壁に そった 向き）
 const SUN_OFF = { あさ: [-2, 0], ひる: [-1, 0], ゆうがた: [0, 1] };
+const sunMemo = {};
 const sunlight = (bd = band(), any) => {
-  const o = SUN_OFF[bd], w = S.furniture.find(f => M[f.name].window); if (isYard() || !o || !w || (!any && (weather() || {}).sun === false)) return null;
-  const L = w.dir === 'left', c = Math.floor((L ? w.b : w.a) + M[w.name].foot[0] / 2), along = clamp(c + o[0], 0, 6);
-  return L ? { id: 'sun', name: 'sunlight_2x1', a: o[1], b: along, z: 0, dir: 'left' } : { id: 'sun', name: 'sunlight_2x1', a: along, b: o[1], z: 0, dir: 'right' };
+  const yard = isYard(), sg = sunGlass(yard, bd, any); if (!sg) return null; const w = sg.first, L = w.dir === 'left';
+  const k = [bd, w.name, w.a, w.b, w.z, w.dir].join(':'); if (sunMemo[k] !== undefined) return sunMemo[k] && { ...sunMemo[k] };
+  let best = null, bv = 0;
+  for (let p = 0; p <= 6; p++) for (let q = 0; q <= 7; q++) { let v = 0; const [a0, b0] = L ? [q, p] : [p, q], [fa, fb] = L ? [1, 2] : [2, 1];
+    for (let i = 0; i < fa * 4; i++) for (let j = 0; j < fb * 4; j++) if (sunHit(sg, a0 + (i + .5) / 4, b0 + (j + .5) / 4, w)) v++;
+    if (v > bv) { bv = v; best = [a0, b0]; } }
+  let r;
+  if (best && bv >= 4) r = { id: 'sun', name: 'sunlight_2x1', a: best[0], b: best[1], z: 0, dir: L ? 'left' : 'right' };
+  else { const o = SUN_OFF[bd] || [0, 0], c = Math.floor((L ? w.b : w.a) + M[w.name].foot[0] / 2), along = clamp(c + o[0], 0, 6); r = L ? { id: 'sun', name: 'sunlight_2x1', a: o[1], b: along, z: 0, dir: 'left' } : { id: 'sun', name: 'sunlight_2x1', a: along, b: o[1], z: 0, dir: 'right' }; }
+  sunMemo[k] = r; return { ...r };
 };
 function useList(kind) {
   const build = CH.build, pref = (CH.uses && CH.uses[kind]) || [];
@@ -501,7 +621,7 @@ let draws = [];
 function add(d) { draws.push(d); }
 function placeImg(n, f, extra = {}) { // furniture-like (foot + H)
   const m = M[n], [x, y] = P(f.a, f.b, f.z || 0), foot = extra.foot || m.foot;
-  return { n, x: x - (foot[1] * 16 + 1), y: y - ((m.kind === 'floor' ? 0 : m.H) + 1), ...extra };
+  return { n, x: Math.round(x - (foot[1] * 16 + 1)), y: Math.round(y - ((m.kind === 'floor' ? 0 : m.H) + 1)), ...extra }; // ドットの 目に あわせる（はんぱな 位置で 描かない）
 }
 function build() {
   draws = [];
@@ -510,8 +630,10 @@ function build() {
   add({ key: 'room', n: rm.base && M[rm.base] ? rm.base : 'room_8x8', x: 0, y: 0, k: -1000 });
   add({ key: 'floor', n: rm.flooring, x: 0, y: 0, k: -999 });
   add({ key: 'walls', n: rm.wallpaper, x: 0, y: 0, k: -998 });
-  const sun = sunlight(); if (sun) add({ ...placeImg('sunlight_2x1', sun, { foot: footOf(sun) }), key: 'sun', k: -49, flip: sun.dir === 'left' });
-  for (const g of lampGlow()) add({ ...placeImg(g.n, g), key: `lg${g.a},${g.b}`, k: -49 });
+  const lt = lightLayers();
+  if (lt.wall) add({ key: 'lightw', n: 'light_wall', src: lt.wall, x: 0, y: 0, w: 258, h: 216, k: -100.5, blend: 'screen' });
+  if (lt.floor) add({ key: 'lightf', n: 'light_floor', src: lt.floor, x: 0, y: 0, w: 258, h: 216, k: -49, blend: 'screen' });
+  if (lt.dark) add({ key: 'dark', n: 'light_dark', src: lt.dark, x: 0, y: 0, w: 258, h: 216, k: 980, blend: 'multiply' });
   for (const f of S.furniture) {
     if (ui.mode === 'yarn' && f === yr.f) continue;
     let n = f.name;
@@ -519,7 +641,7 @@ function build() {
     if (M[n].light && !lampsOn()) n = M[n].states.off.image;
     if (M[n].grow) { if (!f.grow) f.grow = { stage: 0, prog: 0, last: '' }; n = M[n].grow[clamp(f.grow.stage, 0, M[n].grow.length - 1)]; }
     if (n === 'desk_2x1' && S.mugOff) { if (S.mugDay !== dayKey() && new Date().getHours() >= 5) S.mugOff = false; else n = 'desk_2x1_nomug'; }
-    const src = srcOf(n, b), foot = footOf(f), d = placeImg(n, f, { foot });
+    const src = srcOf(n, b, f.dir === 'left'), foot = footOf(f), d = placeImg(n, f, { foot });
     add({ ...d, src, key: 'f:' + f.id, k: fkey(f), flip: f.dir === 'left', hit: 'f', ref: f, op: ed.drag && ed.drag.f === f ? .55 : 1 });
   }
   // きせつの かざり：いちばん はじめに 置いてある 窓の 上の まんなかに つるす
@@ -531,9 +653,10 @@ function build() {
   if (ui.mode === 'edit' && ed.drag) {
     const f = ed.drag.f, ok = fits(f, null), [fa, fb] = footOf(f);
     // おやつを おく ときと おなじ 見せかた：おける マスに spot_marker、いま かさなっている マスは きいろ（おけなければ あか）
+    if (isWall(f)) add({ key: 'wgrid', n: 'wall_grid', src: wallGridImg(f, ok), x: 0, y: 0, w: 258, h: 216, k: -100.4 });
     if (!isWall(f)) { for (const [sa, sb] of dragSpots(f)) add({ ...placeImg('spot_marker', { a: sa, b: sb }), key: `sp${sa},${sb}`, k: -47 });
       for (let i = 0; i < fa; i++) for (let j = 0; j < fb; j++) add({ ...placeImg(ok ? 'tile_ok_1x1' : 'tile_ng_1x1', { a: f.a + i, b: f.b + j }), key: `tile${i}${j}`, k: -46 }); }
-    if (ed.drag.isNew) { const d = placeImg(f.name, f, { foot: footOf(f) }); add({ ...d, src: srcOf(f.name, b), key: 'ghost', k: 900, flip: f.dir === 'left', op: .6 }); }
+    if (ed.drag.isNew) { const d = placeImg(f.name, f, { foot: footOf(f) }); add({ ...d, src: srcOf(f.name, b, f.dir === 'left'), key: 'ghost', k: 900, flip: f.dir === 'left', op: .6 }); }
   }
   if (ui.mode === 'treat') {
     for (const s of tr.spots) add({ ...placeImg('spot_marker', s), key: `sp${s.a}${s.b}${s.z}`, k: s.on ? fkey(s.on) + .02 : -47, op: s.z ? 0 : 1 });
@@ -581,6 +704,17 @@ function fallOverlay() {
   }
   return (fallMemo[k] = c.toDataURL());
 }
+// 壁かけを うごかす ときの 壁の マス目：その 壁の 1マス ごとの たての 点線と、いま かさなる マス（よこ マス数 × 高さ）を みどり（おけなければ あか）の いちまつで
+const wgMemo = {};
+function wallGridImg(f, ok) {
+  const L = f.dir === 'left', m = M[f.name], c0 = wallCol(f), n = wallCols(m), k = [L, c0, n, f.z, m.H, ok, isYard()].join(':'); if (wgMemo.k === k) return wgMemo.v;
+  const cv = document.createElement('canvas'); cv.width = 258; cv.height = 216; const x = cv.getContext('2d'), im = x.createImageData(258, 216), put = (X, Y, h) => { if (X < 0 || X >= 258 || Y < 0 || Y >= 216) return; const v = hx2(h), o = (Y * 258 + X) * 4; im.data[o] = v[0]; im.data[o + 1] = v[1]; im.data[o + 2] = v[2]; im.data[o + 3] = 255; };
+  const [c1, c2, ln] = ok ? ['#6FD39A', '#B8EDCB', '#2E9A5C'] : ['#F07C7C', '#F8C0C0', '#C83E3E'];
+  for (let Y = 0; Y < 216; Y++) for (let X = 0; X < 258; X++) { const s = surfAt(X, Y, isYard()); if (!s || s.t !== 'w' || (s.a === 0) !== L) continue; const q = L ? s.b : s.a;
+    if (q >= c0 && q <= c0 + n && s.z >= f.z && s.z <= f.z + m.H) put(X, Y, (X + Y) % 2 ? c1 : c2); }
+  for (let c = 0; c <= 8; c++) { const [X, Y0] = L ? P(0, c, 0) : P(c, 0, 0), Xi = Math.min(257, Math.round(X) - (L ? 1 : 0)); for (let z = 0; z <= 80; z += 2) put(Xi, Math.round(Y0 - z) - 1, c >= c0 && c <= c0 + n ? ln : '#FFF6E0'); }
+  x.putImageData(im, 0, 0); wgMemo.k = k; return (wgMemo.v = cv.toDataURL());
+}
 // もようがえで うごかしている 家具が おける マス（その むきで どこかに おける ときに かさなる マスを ぜんぶ）
 function dragSpots(f) {
   const d = ed.drag; if (d.spots && d.spotsDir === f.dir) return d.spots;
@@ -596,11 +730,10 @@ function paint() {
     if (!el) { el = new Image(); el.alt = ''; el.draggable = false; stage.appendChild(el); els.set(d.key, el); }
     const src = d.src || IM[d.n].src; if (el.getAttribute('src') !== src) el.src = src;
     const w = d.w || M[d.n].w, h = d.h || M[d.n].h;
-    el.style.cssText = `left:${d.x}px;top:${d.y}px;width:${w}px;height:${h}px;z-index:${i};opacity:${d.op ?? 1};${d.flip ? 'transform:scaleX(-1);' : ''}`;
+    el.style.cssText = `left:${d.x}px;top:${d.y}px;width:${w}px;height:${h}px;z-index:${i};opacity:${d.op ?? 1};${d.flip ? 'transform:scaleX(-1);' : ''}${d.blend ? 'mix-blend-mode:' + d.blend + ';' : ''}`;
     el.dataset.n = d.n;
   });
   for (const [k, el] of els) if (!seen.has(k)) { el.remove(); els.delete(k); }
-  stage.style.filter = `brightness(${brightness()})`;
 }
 let scale = 1;
 const RBAR_H = 42; // へやの バー（34px＋上下 4px）。部屋の 絵は いつも この ぶんを あけて 上に おさめる（バーに かからない）
@@ -695,7 +828,7 @@ function itemOff(it) {
 }
 function renderPanel() {
   const m = ui.mode;
-  if (m === 'view') panel.innerHTML = `<div class="win" style="flex:none;height:112px;padding:6px 10px"><div class="cmd${shownCmds().length > 4 ? ' c3' : ''}">${shownCmds().map(c => `<button data-cmd="${c.id}">${ic(c.icon)}${esc(c.label)}</button>`).join('')}</div></div>${hud()}`;
+  if (m === 'view') panel.innerHTML = `<div class="win" style="flex:none;height:112px;padding:6px 10px"><div class="cmd${shownCmds().length > 4 ? ' c3' : ''}${shownCmds().length > 6 ? ' c4' : ''}">${shownCmds().map(c => `<button data-cmd="${c.id}">${ic(c.icon)}${esc(c.label)}</button>`).join('')}</div></div>${hud()}`;
   else if (m === 'menu') {
     const c = cmd(ui.cmd), left = CMD.limits.treat.per_day - R().treatsToday.count;
     const right = c.id === 'feed' ? `<span class="row t12 nw">おやつ あと${left}かい <span class="dots">${[0, 1, 2].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span></span>`
@@ -734,7 +867,7 @@ function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (ov.contains(b) && e.detail > 0 && downAt < ovAt) return; // キーボード・プログラムからの クリック（detail 0）は とおす
-  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress(); if (c.action === 'settings') return openSettings();
+  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress(); if (c.action === 'settings') return openSettings(); if (c.action === 'order') return openOrder();
     if (!here() && c.id === 'play') return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`); ui.mode = 'menu'; ui.cmd = c.id; say(`${c.label}：なにを する？`); render(); return; }
   if (b.dataset.item) { const it = cmd(ui.cmd).items.find(x => x.id === b.dataset.item), off = itemOff(it); if (off) return say(off); return doItem(it); }
   const a = b.dataset.act;
@@ -758,9 +891,6 @@ document.addEventListener('click', e => {
   if (a === 'status' && (ui.mode === 'view' || ui.mode === 'menu')) openStatus();
   if (a === 'setup-done') finishSetup();
   if (a === 'avatar') pickSampleAvatar(b.dataset.v);
-  if (a === 'order-pick') orderPreview(b.dataset.i);
-  if (a === 'order-back') openOrder();
-  if (a === 'order-ok') orderOk();
   if (a === 'redraw') toast('しさくばんは みほんの すがたで くらします');
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
   if (a === 'shoot') shoot();
@@ -1075,9 +1205,8 @@ function exitEdit(keep) {
   if (keep && CH.traits.includes('shy')) { const h = useList('hide')[0]; res.path = []; res.job = null; if (h) useFurniture(h, () => { res.pose = 'sleep'; res.wait = 30; say(`${nm()}は ${M[h.name].label.replace(/（.*$/, '')}に かくれてしまった…`); }); else { res.wait = 30; } shyUntil = now() + 30000; }
   save(); render();
 }
-// カタログの 1マス。__ で はじまる ものは 家具 では ない マス（オーダーの「＋ たのむ」、へやの いろ）
+// カタログの 1マス。__ で はじまる ものは 家具 では ない マス（へやの いろ）
 function slotHtml(n) {
-  if (n === '__order') return `<div class="slot order${S.custom.length >= CUSTOM_MAX ? ' off' : ''}" data-n="__order"><span class="plus">＋</span><div class="nm nw">たのむ</div></div>`;
   if (n === '__tint_on' || n === '__tint_off') {
     const on = n === '__tint_on', used = !!S.room.tint === on, tp = on ? (curTint() || paletteNow()) : null;
     const sw = on ? ['main', 'sub', 'accent'].map(k => `<i style="background:${tp[k]}"></i>`).join('') : ['main', 'sub', 'accent'].map(k => `<i style="background:${slotRef(k)}"></i>`).join('');
@@ -1091,58 +1220,38 @@ const paletteNow = () => { const t = S.room.tint; S.room.tint = true; tintMemo.k
 function renderCatalog() {
   const own = new Set(Object.values(CH.uses || {}).flat());
   const all = ed.tab === 'room' ? [...(S.room.palette && PAL ? ['__tint_on', '__tint_off'] : []), ...roomItems()]
-    : ed.tab === 'order' ? ['__order', ...S.custom.map(r => r.name)]
+    : ed.tab === 'order' ? S.custom.map(r => r.name)
     : catalogItems().filter(n => ed.tab === 'all' || (ed.tab === 'own' ? own.has(n) : ed.tab === 'wall' ? M[n].kind === 'wall' : M[n].kind === 'furniture'));
   const pages = Math.max(1, Math.ceil(all.length / 8)); ed.page = clamp(ed.page, 0, pages - 1);
   const tabs = [['all', 'すべて'], ['own', (CH.words && CH.words.own_tab) || 'じぶんよう'], ['furn', 'かぐ'], ['wall', 'かべ'], ['room', 'へや'], ['order', 'オーダー']];
   panel.innerHTML = `<div class="win edp" style="padding:8px 10px">
     <div class="row" style="justify-content:space-between;gap:6px;flex:none"><div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ed.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="pager" style="margin:0;gap:4px"><button data-act="pg" data-d="-1" aria-label="まえ" ${ed.page ? '' : 'disabled'}>◀</button><button data-act="pg" data-d="1" aria-label="つぎ" ${ed.page < pages - 1 ? '' : 'disabled'}>▶</button></div></div>
-    <div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(slotHtml).join('')}</div>
+    ${!all.length && ed.tab === 'order' ? '<div class="t12 sub" style="margin:6px 0;flex:1">まだ オーダー家具が ないよ。コマンドの「たのむ」で Muse に たのめるよ</div>' : `<div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(slotHtml).join('')}</div>`}
     <button class="win btn" data-act="edit-done" style="width:100%"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`;
 }
 // へやの いろ：アバターの いろ ⇄ もとの いろ（ただ。「やめる」で もどる）
 function setTint(on) { if (!!S.room.tint === on) return; S.room = { ...S.room, tint: on }; tintMemo.k = null; renderCatalog(); say(on ? 'かぐの さしいろを アバターの いろに した。' : 'かぐを もとの いろに もどした。'); }
 
-// ---------- オーダー（しさくばん：Muse の かわりに 見本の 設計図から えらぶ） ----------
-const order = { pick: null };
+// ---------- たのむ（コマンド）：Muse に たのむ だけ。家具は えらばない（とどいたら もようがえの オーダーに ならぶ）----------
 function previewSrc(r) { const tp = curTint(), cv = window.MusePixel.draw(r, k => tp ? tp[k] : slotRef(k)); return { src: cv.canvas(2).toDataURL(), w: cv.w, h: cv.h }; }
-const useWords = { sleep: 'ねる', relax: 'くつろぐ', play: 'あそぶ', hide: 'かくれる' };
 function openOrder() {
-  if (S.custom.length >= CUSTOM_MAX) return say(`オーダー家具は ${CUSTOM_MAX}こ までだよ。いらない ものを しまってね`);
-  const th = THEMES && S.theme && THEMES.themes.find(t => t.id === S.theme), have = new Set(S.custom.map(r => r.name)), list = (SAMPLES && SAMPLES.samples) || [];
-  const ideas = th ? th.orders : [];
-  openOv(`<div class="win" id="orderReq"><div class="t16 nw">オーダー：どんな かぐが ほしい？</div>
-      <div class="row" style="gap:6px;margin-top:6px"><input id="reqIn" class="input" maxlength="${INBOX().text_max}" placeholder="れい：まどべの 本だな" style="flex:1;min-width:0;font-size:16px"><button class="win hot btn" data-act="req-furn" style="flex:none;width:auto;min-height:40px;padding:0 12px"><span class="t16 nw">▶ たのむ</span></button></div>
-      <div class="t12 sub">Muse が 見に きたら 設計図を とどけるよ（ふだんは ${INBOX().watch.inbox_min}ぷん ごと）</div>${reqList('furniture')}</div>
-    <div class="t12 sub" style="padding:0 4px">しさくばんには Muse が いないので、みほんを えらぶと すぐ とどく</div>
-    ${ideas.length ? `<div class="win"><div class="t12 sub">${esc(th.label)}の へやに おすすめ</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${ideas.map(o => { const i = list.findIndex(r => r.name === o.sample); return `<button class="chip${i < 0 || have.has(o.sample) ? ' off' : ''}" data-act="order-pick" data-i="${i}">${esc(o.idea)}${i < 0 ? '（しさくばんには ない）' : have.has(o.sample) ? '（もう ある）' : ''}</button>`; }).join('')}</div></div>` : ''}
-    <div class="win" style="flex:1;min-height:0;overflow:auto"><div class="ogrid">${list.map((r, i) => { const pv = previewSrc(r); return `<button class="oslot${have.has(r.name) ? ' off' : ''}" data-act="order-pick" data-i="${i}"><img src="${pv.src}" style="height:${Math.min(40, pv.h * .7)}px" alt=""><span class="t12 nw">${esc(r.label)}</span>${have.has(r.name) ? '<span class="t12 sub">もう ある</span>' : ''}</button>`; }).join('')}</div></div>
-    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}やめる</span></button>`, 'light');
-}
-function orderPreview(i) {
-  const list = (SAMPLES && SAMPLES.samples) || [], raw = list[+i]; if (!raw) return toast('しさくばんには まだ ないよ');
-  if (S.custom.some(r => r.name === raw.name)) return toast('もう カタログに あるよ');
-  const c = checkRecipe(raw); if (!c.ok) return toast(c.reason);
-  const r = c.recipe, pv = previewSrc(r), uses = Object.keys(r.use || {}).map(k => useWords[k]).join('・');
-  order.pick = raw;
-  openOv(`<div class="win" style="text-align:center"><div class="t24 nw">これで いい？</div><div class="t12 sub nw">Muse が とどけた 設計図（しさくばんは みほん）</div></div>
-    <div style="flex:1;min-height:80px;display:flex;align-items:center;justify-content:center"><img src="${pv.src}" style="height:min(${pv.h * 3}px,100%);image-rendering:pixelated" alt=""></div>
-    <div class="win t16"><div class="nw">${esc(r.label)}</div><div class="t12 sub">${r.kind === 'wall' ? 'かべかけ' : `${r.foot[0]}×${r.foot[1]} マス`}${uses ? `・${uses}` : ''}${r.light ? '・あかり' : ''}</div></div>
-    <div class="row" style="gap:8px"><button class="win btn" data-act="order-back" style="flex:1"><span class="row t16 nw">${ic('icon_back', 's')}もどる</span></button><button class="win hot btn" data-act="order-ok" style="flex:1.4"><span class="t16 nw">▶ これで いい</span></button></div>`, 'light');
-}
-function orderOk() {
-  const res_ = receiveFurniture(order.pick); order.pick = null; closeOv();
-  if (!res_.ok) return say(res_.reason);
-  ed.tab = 'order'; ed.page = Math.floor(S.custom.length / 8); renderCatalog();
-  say(`${shortLabel(res_.name)}が とどいた！ オーダーの ところから おいてね`);
+  const th = THEMES && S.theme && THEMES.themes.find(t => t.id === S.theme), idea = th && th.orders && th.orders[0] ? th.orders[0].idea : 'まどべの 本だな', full = S.custom.length >= CUSTOM_MAX;
+  openOv(`<div class="win" id="orderReq" style="display:flex;flex-direction:column;gap:6px;max-height:100%;overflow:auto">
+      <div class="row t24 nw" style="gap:8px">${ic('icon_letter')}Muse に たのむ</div>
+      <div style="border-top:2px dashed #C9A57A"></div>
+      <div class="t16 nw">どんな かぐが ほしい？</div>
+      <div class="row" style="gap:6px"><input id="reqIn" class="input" maxlength="${INBOX().text_max}" placeholder="れい：${esc(idea)}" style="flex:1;min-width:0;font-size:16px"${full ? ' disabled' : ''}><button class="win hot btn" data-act="req-furn" style="flex:none;width:auto;min-height:40px;padding:0 12px"${full ? ' disabled' : ''}><span class="t16 nw">▶ たのむ</span></button></div>
+      <div class="t12 sub">${full ? `オーダー家具は ${CUSTOM_MAX}こ までだよ。いらない ものを しまってね` : `Muse が 見に きたら 設計図を とどけるよ（ふだんは ${INBOX().watch.inbox_min}ぷん ごと）。とどいたら もようがえの「オーダー」に ならぶよ`}</div>
+      ${reqList('furniture')}
+      <div id="reqUpd" style="display:flex;flex-direction:column;gap:6px">${reqUpdHtml()}</div></div>
+    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button>`, 'light');
 }
 // catalog → room drag
 panel.addEventListener('pointerdown', e => {
   const s = e.target.closest('.slot'); if (!s || ui.mode !== 'edit') return;
   e.preventDefault(); s.setPointerCapture(e.pointerId);
   const n = s.dataset.n, st = { x0: e.clientX, y0: e.clientY, moved: false };
-  if (n === '__order') { openOrder(); return; }
   if (n === '__tint_on' || n === '__tint_off') { setTint(n === '__tint_on'); return; }
   if (isRoomKind(n)) { applyRoom(n); return; } // かべがみ・床は タップで とりかえる
   const mv = ev => {
@@ -1153,10 +1262,10 @@ panel.addEventListener('pointerdown', e => {
   const up = ev => {
     s.removeEventListener('pointermove', mv); s.removeEventListener('pointerup', up); s.removeEventListener('pointercancel', up);
     if (!st.moved) { // tap: put it somewhere free near the middle
-      const f = { id: 'f' + now(), name: n, a: 0, b: 0, z: isWall({ name: n }) ? Math.round(((M[n].mount || [30, 60])[0] + (M[n].mount || [30, 60])[1]) / 2) : 0, dir: 'right' };
+      const f = { id: 'f' + now(), name: n, a: 0, b: 0, z: isWall({ name: n }) ? wallZ(M[n], ((M[n].mount || [30, 60])[0] + (M[n].mount || [30, 60])[1]) / 2) : 0, dir: 'right' };
       const order = []; for (let r = 0; r < 8; r++) for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) if (Math.max(Math.abs(a - 3), Math.abs(b - 3)) === r) order.push([a, b]);
-      const wallSpots = []; for (const L of [false, true]) for (let p = 0; p <= 8 - M[n].foot[0]; p += .5) wallSpots.push([L, p]);
-      const spot = isWall(f) ? wallSpots.find(([L, p]) => { f.dir = L ? 'left' : 'right'; f.a = L ? 0 : p; f.b = L ? p : 0; return fits(f, null); }) : order.find(([a, b]) => { f.a = a; f.b = b; return fits(f, null); });
+      const wallSpots = []; if (isWall(f)) for (const L of [false, true]) for (let c = 0; c + wallCols(M[n]) <= 8; c++) wallSpots.push([L, c]);
+      const spot = isWall(f) ? wallSpots.find(([L, c]) => { f.dir = L ? 'left' : 'right'; wallAt(f, c); return fits(f, null); }) : order.find(([a, b]) => { f.a = a; f.b = b; return fits(f, null); });
       if (spot) { S.furniture.push(f); selectF(f); say(`${shortLabel(n)}を おいた。ドラッグで うごかせるよ`); renderCatalog(); } else say('おける ばしょが ないよ');
       return;
     }
@@ -1170,8 +1279,8 @@ panel.addEventListener('pointerdown', e => {
 function moveDrag(X, Y) {
   const f = ed.drag.f;
   if (isWall(f)) { // 指が 部屋の まんなかより 左なら 左奥の壁、右なら 右奥の壁
-    const m = M[f.name], w = m.foot[0], L = X < 129, p = clamp(Math.round(((L ? 129 - X : X - 129) / 16 - w / 2) * 10) / 10, 0, 8 - w), [z0, z1] = m.mount || [30, 60];
-    f.dir = L ? 'left' : 'right'; f.a = L ? 0 : p; f.b = L ? p : 0; f.z = clamp(Math.round(81 + p * 8 - Y + m.H / 2), z0, z1); return;
+    const m = M[f.name], n = wallCols(m), L = X < 129, col = clamp(Math.round((L ? 129 - X : X - 129) / 16 - n / 2), 0, 8 - n);
+    f.dir = L ? 'left' : 'right'; wallAt(f, col); const p = L ? f.b : f.a; f.z = wallZ(m, 81 + p * 8 - Y + m.H / 2); return;
   }
   const [a, b] = floorAt(X, Y); f.a = Math.round(a - ed.drag.offA); f.b = Math.round(b - ed.drag.offB);
   const [fa, fb] = footOf(f); f.a = clamp(f.a, 0, 8 - fa); f.b = clamp(f.b, 0, 8 - fb);
@@ -1386,12 +1495,11 @@ function compose(base) {
 async function snapshot(asCanvas) {
   const c = document.createElement('canvas'); c.width = 516; c.height = 432 + 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#F2E0BC'; x.fillRect(0, 0, c.width, c.height);
-  x.filter = `brightness(${brightness()})`;
   for (const d of draws) {
     if (['grid', 'ghost', 'wand', 'hand'].includes(d.key) || d.key.startsWith('tile') || d.key.startsWith('sp')) continue;
     const el = els.get(d.key); if (!el || !el.complete) continue;
     const w = (d.w || M[d.n].w) * 2, h = (d.h || M[d.n].h) * 2;
-    x.save(); x.globalAlpha = d.op ?? 1; if (d.flip) { x.translate(d.x * 2 + w, d.y * 2); x.scale(-1, 1); x.drawImage(el, 0, 0, w, h); } else x.drawImage(el, d.x * 2, d.y * 2, w, h); x.restore();
+    x.save(); x.globalAlpha = d.op ?? 1; if (d.blend) x.globalCompositeOperation = d.blend; if (d.flip) { x.translate(d.x * 2 + w, d.y * 2); x.scale(-1, 1); x.drawImage(el, 0, 0, w, h); } else x.drawImage(el, d.x * 2, d.y * 2, w, h); x.restore();
   }
   x.filter = 'none'; x.fillStyle = '#3A2820'; x.font = '20px Dot'; const d = new Date(), wx = weather();
   x.fillText(`${spaceName()}　${d.getMonth() + 1}/${d.getDate()} ${band()}${wx && wx.id !== 'sunny' ? '・' + wx.label : ''} ${hhmm()}`, 16, 432 + 28);
@@ -1528,7 +1636,7 @@ function loadRooms() { // 見ていない へやも、ない 家具は parked �
     if (i === S.here) return;
     if (!Array.isArray(r.furniture)) r.furniture = [];
     S.parked.push(...r.furniture.filter(f => !M[f.name]).map(f => ({ ...f, room: i }))); r.furniture = r.furniture.filter(f => M[f.name]);
-    S.parked = S.parked.filter(f => { if (f.room !== i || !M[f.name] || !fits(f, null, r.furniture, isYard(i))) return true; const g = { ...f }; delete g.room; r.furniture.push(g); return false; });
+    S.parked = S.parked.filter(f => { if (f.room !== i || !M[f.name] || !(isWall(f) ? gridWall(f, r.furniture, isYard(i)) : fits(f, null, r.furniture, isYard(i)))) return true; const g = { ...f }; delete g.room; r.furniture.push(g); return false; });
     r.room = r.room || { ...START.room }; fixLook(r.room, isYard(i));
   });
 }
@@ -2071,7 +2179,7 @@ function start() {
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
   window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く 入り口（「8-2」）
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }

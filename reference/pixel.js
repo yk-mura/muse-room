@@ -66,7 +66,8 @@ function iso(w, d, H) {
 const NAMED = { wood: '#C98E58', lightwood: '#E3B57E', darkwood: '#8E5E3A', cream: '#FFF2D6', white: '#FFFFFF', ink: '#4A3326', leaf: '#5DAE72', gray: '#A8A39C', dark: '#5B4D44' };
 const SLOTS = ['main', 'sub', 'accent'];
 const USES = ['sleep', 'relax', 'play', 'hide'], WHO = ['any', 'creature', 'humanoid'], SPOTS = ['on', 'in', 'front'];
-const SHAPES = { box: 6, cyl: 5, disc: 4, dome: 5, ell: 5, panel: 6, poly: 0, dot: 5, line: 0 };
+const SHAPES = { box: 6, cyl: 5, disc: 4, dome: 5, ell: 5, panel: 6, poly: 0, dot: 5, line: 0, ring: 0 };
+const ZU = Math.hypot(16, 8); // 立てた まるの たての はんけい：1マスの へりの ながさ（約 17.9 ドット）
 const num = v => typeof v === 'number' && Number.isFinite(v);
 const dist = (p, q) => { const a = hx(p), b = hx(q); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
 
@@ -109,11 +110,13 @@ function check(r, opt = {}) {
   for (const [i, p] of r.parts.entries()) {
     const bad = why => no(`parts の ${i + 1}こめ：${why}`);
     if (!p || typeof p !== 'object') return bad('かきかたが ちがうよ');
-    const ks = Object.keys(p).filter(k => SHAPES[k] !== undefined); if (ks.length !== 1) return bad('かたちは box・cyl・disc・dome・ell・panel・poly・dot・line の どれか 1つ');
+    const ks = Object.keys(p).filter(k => SHAPES[k] !== undefined); if (ks.length !== 1) return bad('かたちは box・cyl・disc・dome・ell・panel・poly・dot・line・ring の どれか 1つ');
     const k = ks[0], v = p[k];
     if (!Array.isArray(v)) return bad('かずの ならびが ないよ');
     if (k === 'poly') { if (v.length < 3 || v.length > 16 || !v.every(pt)) return bad('poly は [a,b,z] を 3〜16こ（家具の はんいの 中）'); }
     else if (k === 'line') { if (v.length !== 2 || !v.every(pt)) return bad('line は [a,b,z] を 2こ（家具の はんいの 中）'); }
+    else if (k === 'ring') { const [pl, a, b, z, rr, hole = 0, dep = 0] = v; if (v.length < 5 || v.length > 7 || !['a', 'b'].includes(pl) || ![a, b, z, rr, hole, dep].every(num) || rr <= 0 || rr > 1.5 || hole < 0 || hole > .95 || dep < 0 || dep > 1) return bad("ring は ['a' か 'b', a, b, z, はんけい(マス 0〜1.5), あな(0〜0.95), あつみ(マス 0〜1)]");
+      const zr = rr * ZU, h = dep / 2; if (!(pl === 'a' ? inA(a - rr) && inA(a + rr) && inB(b - h) && inB(b + h) : inB(b - rr) && inB(b + rr) && inA(a - h) && inA(a + h)) || !inZ(z - zr) || !inZ(z + zr)) return bad('ring が 家具の はんいから はみでているよ'); }
     else if (k === 'panel') { const [pl, at, s0, s1, z0, z1] = v; if (v.length !== 6 || !['a', 'b'].includes(pl) || !(pl === 'a' ? inA(at) && inB(s0) && inB(s1) : inB(at) && inA(s0) && inA(s1)) || !inZ(z0) || !inZ(z1) || s1 <= s0 || z1 <= z0) return bad('panel は [\'a\' か \'b\', いち, から, まで, z から, z まで]'); }
     else {
       if (v.length !== SHAPES[k] || !v.every(num)) return bad(`${k} は かずが ${SHAPES[k]}こ だよ`);
@@ -156,6 +159,18 @@ function draw(r, slotColor, off = false) {
     if (p.dome) { const [a, b, z, rr, h] = p.dome, [x, y] = P(a, b, z), rx = rr * 22.6, ry = rr * 11.3; // ゆかに ふせた おわん（かまくら・クッション）
       cv.lay(t => t.area(x - rx, y - h, x + rx, y + ry, (px, py) => { const dx = (px - x) / rx; return (py <= y && dx * dx + ((py - y) / h) ** 2 <= 1) || (py > y && dx * dx + ((py - y) / ry) ** 2 <= 1); }, (px, py) => py + .5 > y - h * .25 ? sh(c, .86) : (px + .5 < x - rx * .35 && py + .5 < y - h * .55) ? sh(c, 1.12) : c), oc); }
     if (p.ell) { const [a, b, z, rx, ry] = p.ell, [x, y] = P(a, b, z); cv.lay(t => t.ell(x, y, rx, ry, (px, py) => py + .5 > y + ry * .45 ? sh(c, .86) : (px + .5 < x - rx * .3 && py + .5 < y - ry * .3 && px + .5 > x - rx * .7) ? sh(c, 1.12) : c), oc); }
+    // 立てた まる（車輪・時計・かがみ）：'a' は b が いちの 面（a の 向きに ならぶ）、'b' は a が いちの 面。たての はんけいは はんけい×17.9 ドット。hole は あなの 大きさ（わ）
+    // 立てた まる（車輪・時計・かがみ）：'a' は b が いちの 面（a の 向きに ならぶ）、'b' は a が いちの 面。たての はんけいは はんけい×17.9 ドット。
+    // hole は あな（わ に なる）、dep は あつみ（マス）：うしろから 手前へ 1ドットずつ ずらして よこの 面（くらい）を かさね、いちばん 手前に おもての 面を 描く
+    if (p.ring) { const [pl, a, b, z, rr, hole = 0, dep = 0] = p.ring, zr = rr * ZU, { ox, oy } = k;
+      const face = (bb, aa) => (px, py) => { const u = (px - ox) / 16; let s, zz; if (pl === 'a') { s = u + bb; zz = oy + (s + bb) * 8 - py; s -= aa; } else { s = aa - u; zz = oy + (aa + s) * 8 - py; s -= bb; } return { q: (s / rr) ** 2 + ((zz - z) / zr) ** 2, s, zz }; };
+      const at = (t) => pl === 'a' ? [a, b + t] : [a + t, b]; // t：めんの 前後（手前が ＋）
+      const [cx, cy] = P(a, b, z), ex = rr * 16 + dep * 16 + 2, ey = rr * 8 + zr + dep * 8 + 2, n = Math.max(0, Math.round(dep * 16));
+      cv.lay(t => {
+        for (let i = 0; i < n; i++) { const [aa, bb] = at(-dep / 2 + dep * i / n), f = face(bb, aa); t.area(cx - ex, cy - ey, cx + ex, cy + ey, (px, py) => { const { q } = f(px, py); return q <= 1 && q >= hole * hole; }, sh(c, .72)); }
+        const [aa, bb] = at(dep / 2), f = face(bb, aa), hl = sh(c, 1.12);
+        t.area(cx - ex, cy - ey, cx + ex, cy + ey, (px, py) => { const { q } = f(px, py); return q <= 1 && q >= hole * hole; }, (px, py) => { const { q, s, zz } = f(px + .5, py + .5); const rim = hole > 0 ? q > (1 + hole * hole) / 2 : q > .78; return zz < z - zr * .55 ? sh(c, .86) : (rim && zz > z + zr * .2 && (pl === 'a' ? s < 0 : s > 0)) ? hl : c; });
+      }, oc); }
     if (p.panel) { const [pl, at, s0, s1, z0, z1] = p.panel;
       const q = pl === 'b' ? [P(s0, at, z0), P(s1, at, z0), P(s1, at, z1), P(s0, at, z1)] : [P(at, s0, z0), P(at, s1, z0), P(at, s1, z1), P(at, s0, z1)];
       cv.lay(t => t.poly(q, c), oc); }

@@ -35,6 +35,7 @@
   },
   {"id": "dress", "label": "きせかえ", "icon": "icon_dress", "action": "dress"},
   {"id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit"},
+  {"id": "order", "label": "たのむ", "icon": "icon_letter", "action": "order", "note": "Muse に たのむ だけの コマンド：ほしい 家具の ことばと さいしんへの つくりなおしを 伝言板に 書く（「1-8」「8-2」）。家具を えらぶ ところは ない"},
   {"id": "settings", "label": "せってい", "icon": "icon_gear", "action": "settings", "note": "おと・BGM・へやの ID・バージョン・アップデート（「5-9」）"},
   {
    "id": "visit",
@@ -125,5 +126,16 @@
  "away": {"note": "るすの あいだ：min ぷん いじょう あいて ひらいたら「おかえり！」で、ねていた じかん・おちている コイン・きょうの てんき・まえの ひの にっきを 見せる", "min": 30},
  "album": {"note": "アルバム：とった しゃしんを 1倍で のこす（保存データとは べつの 場所）。max まいを こえたら ふるい ものから けす", "max": 12},
  "visit": {"note": "あそびに いく：じぶんの 住人の カード（なまえ・いろ・スペースの アドレス）を ともだちに おくる。うけとった へやに stay_min ぷん あそびに きて、かえる ときに おみやげ（gift.treat を ゆかに・コイン gift.coins）を おいていく。1日 per_day にん まで、おなじ こは 1日1かい", "stay_min": 3, "per_day": 3, "gift": {"treat": "treat_niboshi", "coins": 10}},
- "inbox": {"note": "伝言板：スペースの「たのむ」ボタンで Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 30, "min_min": 5}}
+ "inbox": {"note": "伝言板：スペースの「たのむ」ボタンで Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 30, "min_min": 5}},
+ "light": {
+  "note": "あかり（MUSE.md 6-2）。床と 壁の 1ドット ずつ 光の 強さ I（0〜1）を もとめ、steps で だん（I が steps[2] より 上は 3、steps[1] より 上は 2、steps[0] より 上は 1、0 より 上で (x＋y) が 偶数の ドットは 1＝ふちの いちまつ）に する。光は screen 合成で、いろ × strength[だん]。暗さは multiply 合成で、dark の いろ（天気の brightness を かける）を undark[だん] だけ 白に よせる。ランプの かさ・火 など 光って いる ドットは 白（暗く しない）。glow は manifest に glow が ない 明かりの きまり（h は H に かける 数）。wall は 壁の 光（reach：とどく はやさ、tall：たての のび、top：いちばん 明るい だん。壁は ふちの いちまつ なし）。sun は 窓の 日なた（k：高さ 1ドットで 壁から はなれる マス、s：よこに ずれる マス、strength：screen の 強さ）",
+  "steps": [0.12, 0.4, 0.7],
+  "strength": [0, 0.14, 0.26, 0.4],
+  "undark": [0, 0.3, 0.55, 0.8],
+  "wall": {"reach": 0.7, "tall": 0.5, "top": 1},
+  "colors": {"lamp": "#FFC874", "fire": "#FF9A50", "xmas": "#FFD890"},
+  "dark": {"あさ": "#F8F4EE", "ゆうがた": "#ECD6C8", "よる": "#A4ACD8"},
+  "glow": {"r": 2, "h": 0.6, "color": "lamp"},
+  "sun": {"あさ": {"color": "#FFF2CC", "k": 0.06, "s": -0.03}, "ひる": {"color": "#FFEFA0", "k": 0.035, "s": 0}, "ゆうがた": {"color": "#FFAA5A", "k": 0.065, "s": 0.035}, "strength": 0.55}
+ }
 }

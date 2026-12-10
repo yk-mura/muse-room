@@ -7,7 +7,7 @@
  "furniture": [
   {
    "name": "window_double_wall",
-   "a": 1.9,
+   "a": 2.05,
    "b": 0,
    "z": 24,
    "dir": "right"
@@ -15,14 +15,14 @@
   {
    "name": "window_single_wall",
    "a": 0,
-   "b": 1.7,
+   "b": 2.2,
    "z": 33,
    "dir": "left"
   },
   {
    "name": "door_wood_wall",
    "a": 0,
-   "b": 5.2,
+   "b": 5.3,
    "z": 0,
    "dir": "left"
   },
@@ -61,14 +61,14 @@
   "furniture": [
    {
     "name": "door_wood_wall",
-    "a": 4.6,
+    "a": 4.3,
     "b": 0,
     "z": 0,
     "dir": "right"
    },
    {
     "name": "window_single_wall",
-    "a": 1.4,
+    "a": 1.2,
     "b": 0,
     "z": 33,
     "dir": "right"

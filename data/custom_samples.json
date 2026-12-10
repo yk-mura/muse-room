@@ -1,5 +1,5 @@
 {
- "note": "オーダー家具の 設計図（レシピ）の 見本。Muse は この形で 書いて receiveFurniture() に わたす。座標は 家具の 床の いちばん奥の かどを (0,0) に して、a は 右下・b は 左下（マス）、z は 高さ（ドット）。パーツは box・cyl・disc・dome・ell・panel・poly・dot・line。色は #RRGGBB か、main・sub・accent（アバターの いろ）・wood・lightwood・darkwood・cream・white・ink・leaf・gray・dark。くわしくは MUSE.md「1-8. オーダー家具」",
+ "note": "オーダー家具の 設計図（レシピ）の 見本。Muse は この形で 書いて receiveFurniture() に わたす。座標は 家具の 床の いちばん奥の かどを (0,0) に して、a は 右下・b は 左下（マス）、z は 高さ（ドット）。パーツは box・cyl・disc・dome・ell・panel・poly・dot・line・ring（立てた まる。車輪・時計・かがみ は ell では なく ring）。色は #RRGGBB か、main・sub・accent（アバターの いろ）・wood・lightwood・darkwood・cream・white・ink・leaf・gray・dark。くわしくは MUSE.md「1-8. オーダー家具」",
  "samples": [
   {
    "name": "my_kamakura",
@@ -1017,6 +1017,7 @@
      "outline": false
     }
    ]
-  }
+  },
+  {"name": "my_cat_wheel", "label": "まわしぐるま", "kind": "furniture", "foot": [2, 1], "H": 42, "use": {"play": "any"}, "spot": "front", "parts": [{"box": [0.2, 0.2, 0, 1.6, 0.6, 4], "color": "darkwood"}, {"box": [0.88, 0.38, 4, 0.24, 0.24, 16], "color": "wood"}, {"ring": ["a", 1, 0.5, 22, 0.95, 0.8, 0.35], "color": "lightwood"}, {"ring": ["a", 1, 0.5, 22, 0.77, 0, 0], "color": "cream"}, {"line": [[0.27, 0.5, 22], [1.73, 0.5, 22]], "color": "wood"}, {"line": [[1, 0.5, 8.5], [1, 0.5, 35.5]], "color": "wood"}, {"ring": ["a", 1, 0.5, 22, 0.14, 0, 0.3], "color": "darkwood"}]}
  ]
 }

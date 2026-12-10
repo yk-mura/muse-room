@@ -40,7 +40,7 @@
    "furniture": [
     {
      "name": "window_double_wall",
-     "a": 2.6,
+     "a": 3.05,
      "b": 0,
      "z": 24
     },
@@ -53,14 +53,14 @@
     {
      "name": "window_round_wall",
      "a": 0,
-     "b": 1.5,
+     "b": 1.35,
      "z": 38,
      "dir": "left"
     },
     {
      "name": "door_wood_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -145,21 +145,21 @@
     },
     {
      "name": "clock_wall",
-     "a": 5.5,
+     "a": 6,
      "b": 0,
-     "z": 44
+     "z": 48
     },
     {
      "name": "window_double_wall",
      "a": 0,
-     "b": 0.6,
+     "b": 1.05,
      "z": 24,
      "dir": "left"
     },
     {
      "name": "door_white_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -242,20 +242,20 @@
    "furniture": [
     {
      "name": "window_single_wall",
-     "a": 2,
+     "a": 2.2,
      "b": 0,
      "z": 33
     },
     {
      "name": "picture_wall",
-     "a": 5,
+     "a": 5.4,
      "b": 0,
-     "z": 36
+     "z": 40
     },
     {
      "name": "door_wood_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -329,33 +329,33 @@
    "furniture": [
     {
      "name": "window_tall_wall",
-     "a": 1,
+     "a": 1.4,
      "b": 0,
      "z": 6
     },
     {
      "name": "wall_light_wall",
-     "a": 4,
+     "a": 4.2,
      "b": 0,
-     "z": 44
+     "z": 48
     },
     {
      "name": "shelf_plant_wall",
-     "a": 5.5,
+     "a": 5.4,
      "b": 0,
      "z": 40
     },
     {
      "name": "picture_wall",
      "a": 0,
-     "b": 1.5,
-     "z": 36,
+     "b": 1.4,
+     "z": 40,
      "dir": "left"
     },
     {
      "name": "door_arch_wall",
      "a": 0,
-     "b": 5,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -432,27 +432,27 @@
    "furniture": [
     {
      "name": "window_tall_wall",
-     "a": 2,
+     "a": 2.4,
      "b": 0,
      "z": 6
     },
     {
      "name": "shelf_plant_wall",
-     "a": 5,
+     "a": 5.4,
      "b": 0,
      "z": 40
     },
     {
      "name": "window_single_wall",
      "a": 0,
-     "b": 1.5,
+     "b": 1.2,
      "z": 33,
      "dir": "left"
     },
     {
      "name": "door_wood_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -528,27 +528,27 @@
    "furniture": [
     {
      "name": "window_round_wall",
-     "a": 1.5,
+     "a": 1.35,
      "b": 0,
      "z": 38
     },
     {
      "name": "window_round_wall",
-     "a": 3.5,
+     "a": 3.35,
      "b": 0,
      "z": 38
     },
     {
      "name": "window_double_wall",
      "a": 0,
-     "b": 0.8,
+     "b": 1.05,
      "z": 24,
      "dir": "left"
     },
     {
      "name": "door_white_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -618,27 +618,27 @@
    "furniture": [
     {
      "name": "window_tall_wall",
-     "a": 2,
+     "a": 2.4,
      "b": 0,
      "z": 6
     },
     {
      "name": "wall_light_wall",
-     "a": 5,
+     "a": 5.2,
      "b": 0,
-     "z": 44
+     "z": 48
     },
     {
      "name": "window_round_wall",
      "a": 0,
-     "b": 2,
+     "b": 2.35,
      "z": 38,
      "dir": "left"
     },
     {
      "name": "door_white_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -711,27 +711,27 @@
    "furniture": [
     {
      "name": "window_round_wall",
-     "a": 2,
+     "a": 2.35,
      "b": 0,
      "z": 38
     },
     {
      "name": "mirror_wall",
-     "a": 4.5,
+     "a": 4.05,
      "b": 0,
-     "z": 36
+     "z": 40
     },
     {
      "name": "window_single_wall",
      "a": 0,
-     "b": 1.5,
+     "b": 1.2,
      "z": 33,
      "dir": "left"
     },
     {
      "name": "door_white_wall",
      "a": 0,
-     "b": 5.2,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -810,28 +810,28 @@
    "furniture": [
     {
      "name": "lace_window_wall",
-     "a": 1,
+     "a": 1.1,
      "b": 0,
      "z": 16
     },
     {
      "name": "garland_wall",
-     "a": 4.5,
+     "a": 4.3,
      "b": 0,
-     "z": 60
+     "z": 64
     },
     {
      "name": "ivy_shelf_wall",
      "a": 0,
-     "b": 2,
-     "z": 36,
+     "b": 2.3,
+     "z": 40,
      "dir": "left"
     },
     {
      "name": "shutter_mirror_wall",
      "a": 0,
-     "b": 4.5,
-     "z": 30,
+     "b": 4.3,
+     "z": 32,
      "dir": "left"
     },
     {
@@ -920,7 +920,7 @@
    "furniture": [
     {
      "name": "lace_window_wall",
-     "a": 1,
+     "a": 1.1,
      "b": 0,
      "z": 16
     },
@@ -928,25 +928,25 @@
      "name": "rosette_wall",
      "a": 4.2,
      "b": 0,
-     "z": 44
+     "z": 48
     },
     {
      "name": "book_wall",
-     "a": 5.5,
+     "a": 5.3,
      "b": 0,
-     "z": 50
+     "z": 48
     },
     {
      "name": "picture_wall",
      "a": 0,
-     "b": 1.5,
-     "z": 36,
+     "b": 1.4,
+     "z": 40,
      "dir": "left"
     },
     {
      "name": "door_arch_wall",
      "a": 0,
-     "b": 5,
+     "b": 5.3,
      "dir": "left"
     },
     {
@@ -1034,21 +1034,21 @@
    "furniture": [
     {
      "name": "portrait_wall",
-     "a": 3.5,
+     "a": 4,
      "b": 0,
-     "z": 54
+     "z": 56
     },
     {
      "name": "lace_window_wall",
      "a": 0,
-     "b": 1,
+     "b": 1.1,
      "z": 16,
      "dir": "left"
     },
     {
      "name": "door_arch_wall",
      "a": 0,
-     "b": 5.5,
+     "b": 5.3,
      "dir": "left"
     },
     {
