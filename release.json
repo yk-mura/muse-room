@@ -1,0 +1,10 @@
+{
+ "version": "v2.1.0",
+ "previous": "v2.0.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/a0871e17174deb32a8f58e5c6c076135c92ef5dd/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T16:57:20.224Z",
+ "notes": "窓のガラスがすきとおって部屋のうしろの景色とつながる・ポーズのくらべかたをポーズごとに（jump など）・本体が実測して代わりで動かす（window.checkPoses）・表示枠に組みこむときの約束（0-4：色の変数・ダーク表示など）・開いたときは住人のいる部屋",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
