@@ -50,6 +50,7 @@ async function boot() {
   const getJ = p => fetch(ROOT + p).then(r => r.ok ? r.json() : null).catch(() => null); // palette・themes・custom_samples は なくても うごく
   [M, CMD, CH, START, PAL, THEMES, SAMPLES, SEA] = await Promise.all(['assets/manifest.json', 'data/commands.json', 'data/character_sample.json', 'data/start_room.json', 'data/palette.json', 'data/themes.json', 'data/custom_samples.json', 'data/seasons.json'].map(getJ));
   OFFICIAL = new Set(Object.keys(M)); loadTune();
+  getJ('data/version.json').then(v => { VER = v; });
   // ユーザーが ふやした 家具（user/manifest.json と user/<なまえ>.png）。公式の manifest には まぜて 読むだけで、書きかえない。おなじ なまえは 公式が かつ
   const UM = await getJ('user/manifest.json');
   if (UM) for (const [n, m] of Object.entries(UM)) if (!M[n] && m && ['furniture', 'wall', 'wallpaper', 'flooring', 'wear'].includes(m.kind)) M[n] = { ...m, user: true };
@@ -722,7 +723,7 @@ function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement
 // clicks on buttons
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress();
+  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress(); if (c.action === 'settings') return openSettings();
     if (!here() && c.id === 'play') return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`); ui.mode = 'menu'; ui.cmd = c.id; say(`${c.label}：なにを する？`); render(); return; }
   if (b.dataset.item) { const it = cmd(ui.cmd).items.find(x => x.id === b.dataset.item), off = itemOff(it); if (off) return say(off); return doItem(it); }
   const a = b.dataset.act;
@@ -753,10 +754,11 @@ document.addEventListener('click', e => {
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
   if (a === 'shoot') shoot();
   if (a === 'share-now') sharePhoto();
-  if (a === 'room-left') goRoom(S.here - 1);
-  if (a === 'room-right') goRoom(S.here + 1);
+  if (a === 'room-go') { const i = +b.dataset.i; if (i === S.here) openRename(); else goRoom(i); }
+  if (a === 'room-name') renameRoom();
   if (a === 'diary') openDiary();
   if (a === 'snd') toggleSound(b.dataset.k);
+  if (a === 'upd-check') checkUpdate();
   if (a === 'dress-end') exitDress();
   if (a === 'away-ok') { closeOv(); greet(); }
   if (a === 'album-open') openAlbum(+b.dataset.i);
@@ -808,7 +810,7 @@ function endMode() {
 const ptr = { id: null, x0: 0, y0: 0, t0: 0, moved: false, lp: null, hit: null, hist: [] };
 const pt = { X: 129, Y: 120 };
 box.addEventListener('pointerdown', e => {
-  if (ptr.id !== null || e.target.closest('#pop') || e.target.closest('.roomsw')) return; // the rotate/delete buttons handle their own taps
+  if (ptr.id !== null || e.target.closest('#pop') || e.target.closest('.roombar')) return; // the rotate/delete buttons handle their own taps
   ptr.id = e.pointerId; box.setPointerCapture(e.pointerId);
   const [X, Y] = toDots(e); Object.assign(ptr, { x0: e.clientX, y0: e.clientY, t0: now(), moved: false, X0: X, Y0: Y, hist: [[now(), X, Y]] });
   const m = ui.mode;
@@ -1203,11 +1205,43 @@ function openStatus() {
     ${CMD.gauges.items.map(bar).join('')}
     <div class="win mood t12" style="padding:8px 12px">${mood}</div>
     ${affBlock()}
-    <div class="row" style="gap:6px"><button class="win btn" data-act="diary" style="flex:1"><span class="row t12 nw">${ic('icon_diary', 's')}にっき</span></button>${['sound', 'bgm'].map(k => `<button class="win btn${S.settings[k] ? ' hot' : ''}" data-act="snd" data-k="${k}" aria-pressed="${!!S.settings[k]}" style="flex:1"><span class="row t12 nw">${ic(S.settings[k] ? 'icon_sound' : 'icon_mute', 's')}${k === 'sound' ? 'おと' : 'BGM'}</span></button>`).join('')}</div>
+    <button class="win btn" data-act="diary"><span class="row t12 nw">${ic('icon_diary', 's')}にっき</span></button>
     <button class="win btn" data-act="debug"><span class="row t12 nw">デバッグ（しさくばん だけ）</span></button>
-    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button>
-    <div class="t12 sub nw" style="text-align:right">${esc(spaceName())}　へやID ${esc(S.roomId)}</div></div>`);
+    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
   fitText(document.getElementById('stName'), 24, 14);
+}
+// ---------- せってい：おと・BGM・へやの ID・バージョン・アップデート（コマンドの「せってい」） ----------
+const RELEASE_URL = 'https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json';
+let VER = null, upd = ''; // VER：しさくばんの もとに なった 公開版（data/version.json）。upd：アップデートを しらべた けっか
+const curVer = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER && VER.version;
+const verText = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER ? `${VER.version}＋かいはつちゅう${VER.commit ? `（${VER.commit}）` : ''}` : 'しさくばん';
+const vnum = v => String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
+const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const sndBtn = k => `<button class="win btn${S.settings[k] ? ' hot' : ''}" data-act="snd" data-k="${k}" aria-pressed="${!!S.settings[k]}" style="flex:1"><span class="row t16 nw">${ic(S.settings[k] ? 'icon_sound' : 'icon_mute', 's')}${k === 'sound' ? 'おと' : 'BGM'}　${S.settings[k] ? 'オン' : 'オフ'}</span></button>`;
+const setRow = (label, id, v) => `<div class="row" style="justify-content:space-between;gap:10px;min-width:0"><span class="t12 sub nw" style="flex:none">${label}</span><span class="t16 nw" id="${id}" style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(v)}</span></div>`;
+function openSettings() {
+  openOv(`<div class="win" id="settings" style="display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto">
+    <div class="row t24 nw" style="gap:8px">${ic('icon_gear')}せってい</div>
+    <div style="border-top:2px dashed #C9A57A"></div>
+    <div class="row" style="gap:6px">${sndBtn('sound')}${sndBtn('bgm')}</div>
+    <div style="border-top:2px dashed #C9A57A"></div>
+    ${setRow('へやの ID', 'setId', S.roomId)}
+    ${setRow('バージョン', 'setVer', verText())}
+    <button class="win btn" data-act="upd-check"><span class="row t16 nw">${ic('icon_rotate', 's')}アップデートを しらべる</span></button>
+    <div class="t12" id="updMsg" aria-live="polite" style="min-height:30px;line-height:15px">${esc(upd)}</div>
+    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
+}
+// release.json を すぐ 読む（「9-1」と おなじ くらべかた）。しさくばんは とりこまず、けっかを 出す だけ
+async function checkUpdate() {
+  const show = t => { upd = t; const el = document.getElementById('updMsg'); if (el) el.textContent = t; };
+  show('しらべています…');
+  try {
+    const r = await fetch(RELEASE_URL + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json(); if (!j || typeof j.version !== 'string' || !/^v\d+\.\d+\.\d+$/.test(j.version)) throw 0;
+    const cur = curVer();
+    if (cur && !newer(j.version, cur)) return show(`さいしんです（${j.version}）`);
+    show(j.update === 'data' && j.schemaVersion === S.schemaVersion ? `あたらしい データ ${j.version} が あります。${S.space.dataVersion === 'proto' ? '（しさくばんでは とりこまない）' : 'とりこみます'}` : `あたらしい バージョン ${j.version} が あります。Muse に『スペースを さいしんに して』と たのんでね`);
+  } catch (e) { show('いまは しらべられませんでした。あとで もういちど ためしてね'); }
 }
 function showSetup() {
   ui.mode = 'setup';
@@ -1468,7 +1502,7 @@ function goOtherRoom(kind) {
   const has = r => r.furniture.some(f => { const u = ((M[f.name] && M[f.name].use) || {})[kind]; return u && (u === 'any' || u === CH.build); });
   const near = S.rooms.map((r, j) => j).filter(j => j !== S.here && has(S.rooms[j])).sort((p, q) => Math.abs(p - S.here) - Math.abs(q - S.here));
   const i = near.length ? near[0] : -1; if (i < 0) return false;
-  const door = S.furniture.find(f => M[f.name].door), where = isYard(i) ? 'そと' : isYard() ? 'いえの なか' : 'となりの へや', leave = () => {
+  const door = S.furniture.find(f => M[f.name].door), where = roomName(i), leave = () => {
     R().roomNo = i; res.path = []; res.on = null; res.z = 0;
     if (kind === 'sleep') { res.pose = 'sleep'; R().sleeping = true; dlog('sleep'); say(`${nm()}は ${where}へ ねに いった。`); }
     else { res.askedAt = now(); if (S.bowl === 'full') { applyEffect(cmd('feed').items.find(x => x.action === 'fill_bowl').effect); S.bowl = 'empty'; dlog('eat'); say(`${nm()}は ${where}へ ごはんを たべに いった。`); } else say(`${nm()}は ${where}へ いった。`); res.awayUntil = now() + 15000; }
@@ -1477,15 +1511,31 @@ function goOtherRoom(kind) {
   if (door && goTo(frontOf(door), leave)) return true;
   leave(); return true;
 }
-// 01 の 左上・右上：となりの ばしょへ いく ボタン（そと ◀ へや ▶ となりの へや）
-const rbtn = {};
+// 01 の 部屋の した：ぜんぶの へやの ボタンを 左から ならべる（そと・へや・となりの へや）。いまの へやは こい いろ＋えんぴつ、住人の いる へやに 足あと
+// いまの へやの ボタンを おすと なまえを かえる。ほかの へやの ボタンで その へやへ いく
+const ROOM_NAME_MAX = 8;
+let rbar = null;
 function roomBtn() {
-  const can = ['view', 'menu'].includes(ui.mode) && !sliding;
-  for (const [side, d] of [['left', -1], ['right', 1]]) {
-    let b = rbtn[side]; if (!b) { b = rbtn[side] = document.createElement('button'); b.className = `win roomsw ${side} t12 nw`; b.dataset.act = 'room-' + side; box.appendChild(b); }
-    const j = S.here + d, show = can && !!S.rooms[j]; b.style.display = show ? '' : 'none';
-    if (show) { const t = d < 0 ? `◀ ${roomName(j)}` : `${roomName(j)} ▶`; if (b.textContent !== t) b.textContent = t; }
-  }
+  if (!rbar) { rbar = document.createElement('div'); rbar.className = 'roombar'; rbar.setAttribute('role', 'tablist'); box.appendChild(rbar); }
+  const can = ['view', 'menu'].includes(ui.mode); rbar.style.display = can ? '' : 'none'; if (!can) return;
+  const at_ = R().roomNo ?? S.here, key = JSON.stringify([S.here, at_, nm(), S.rooms.map((r, i) => roomName(i))]);
+  if (rbar.dataset.k === key) return; rbar.dataset.k = key;
+  rbar.innerHTML = S.rooms.map((r, i) => { const cur = i === S.here, res_ = at_ === i;
+    return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}${cur ? '・なまえを かえる' : ''}">${res_ ? ic('icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span>${cur ? ic('icon_pen', 'xs') : ''}</button>`; }).join('');
+}
+function openRename() {
+  const i = S.here;
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:10px">
+    <div class="row t16 nw" style="gap:6px">${ic('icon_pen', 's')}へやの なまえ</div>
+    <label><span class="t12 sub">${ROOM_NAME_MAX}もじ まで</span><input id="roomIn" class="input" maxlength="${ROOM_NAME_MAX}" value="${esc(roomName(i))}"></label>
+    <button class="win hot btn" data-act="room-name"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`);
+  const inp = $('#roomIn'); inp.focus(); inp.select(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renameRoom(); } });
+}
+function renameRoom() {
+  const inp = $('#roomIn'), i = S.here; if (!inp) return;
+  const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, ROOM_NAME_MAX); closeOv();
+  if (!v || v === roomName(i)) return;
+  S.rooms[i].name = v; save(); say(`この へやの なまえを「${v}」に した。`); roomBtn();
 }
 
 // ---------- 家具で あそぶ（manifest の fun → character.json の fun）・はちうえ ----------
@@ -1616,7 +1666,7 @@ const SFX = {
   tick: c => [0, .5].forEach(t => tone(c, 1500, t, .03, 'square', .03)),
 };
 function sfx(k) { sfxLog.push(k); if (sfxLog.length > 40) sfxLog.shift(); if (!S.settings.sound) return; const c = ac(); if (!c || !SFX[k]) return; try { SFX[k](c); } catch (e) { } }
-function toggleSound(k) { S.settings[k] = !S.settings[k]; if (S.settings[k]) ac(true); bgmT = 0; save(); openStatus(); if (k === 'sound' && S.settings.sound) sfx('pop'); }
+function toggleSound(k) { S.settings[k] = !S.settings[k]; if (S.settings[k]) ac(true); bgmT = 0; save(); openSettings(); if (k === 'sound' && S.settings.sound) sfx('pop'); }
 // BGM：時間帯で 高さを かえた ペンタトニックを 1小節ずつ。あめの 日は あまおとも ながす（おと オンの とき）
 function audioTick() {
   const c = actx; if (!c || c.state !== 'running') return;
@@ -1825,7 +1875,7 @@ function start() {
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { S: () => S, render, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { S: () => S, render, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }

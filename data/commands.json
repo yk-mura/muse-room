@@ -23,7 +23,6 @@
     {"id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": {"play": -25, "sleepy": 10, "hunger": -5, "affection": 2}, "tired": 90, "text": "はじいて ころがす"}
    ]
   },
-  {"id": "dress", "label": "きせかえ", "icon": "icon_dress", "action": "dress"},
   {
    "id": "photo",
    "label": "しゃしん",
@@ -34,6 +33,9 @@
     {"id": "album", "label": "アルバム", "action": "photo_album", "icon": "icon_album", "text": "とった しゃしんを みる"}
    ]
   },
+  {"id": "dress", "label": "きせかえ", "icon": "icon_dress", "action": "dress"},
+  {"id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit"},
+  {"id": "settings", "label": "せってい", "icon": "icon_gear", "action": "settings", "note": "おと・BGM・へやの ID・バージョン・アップデート（「5-9」）"},
   {
    "id": "visit",
    "label": "おでかけ",
@@ -44,8 +46,7 @@
     {"id": "guests", "label": "おきゃくさん", "action": "guestbook", "icon": "icon_diary", "text": "きた こを みる"}
    ],
    "hidden": true
-  },
-  {"id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit"}
+  }
  ],
  "gauges": {
   "note": "画面に出すゲージ。どれも「いっぱい＝まんぞく」で見せる。保存する値（needs）はそのままで、invert が true のものは 100 − 値 を出す。low 以下になったら赤と「！」。label は4文字まで（01 で1行に入るように）。文言を変えるときはここだけ直す",
