@@ -26,7 +26,10 @@
   "ready_1": "cat_ready_1",
   "ready_2": "cat_ready_2",
   "pounce": "cat_pounce",
-  "catch": "cat_catch"
+  "catch": "cat_catch",
+  "run_1": "cat_run_1",
+  "run_2": "cat_run_2",
+  "jump": "cat_jump"
  },
  "extras": [
   {
@@ -124,7 +127,7 @@
    "bubble": "bubble_heart",
    "sound": "warm",
    "diary": "ぬくぬく あたたまった",
-   "sec": 10
+   "sec": 25
   },
   "read": {
    "text": "ほんの においを かいでいる",
@@ -146,7 +149,7 @@
    "bubble": "bubble_surprise",
    "sound": "mew",
    "diary": "かがみの じぶんと にらめっこした",
-   "sec": 4
+   "sec": 15
   },
   "smell": {
    "text": "はっぱの においを かいでいる",
@@ -160,7 +163,7 @@
    "bubble": "bubble_surprise",
    "sound": "splash",
    "diary": "おふろに びっくりした",
-   "sec": 4
+   "sec": 15
   },
   "look": {
    "text": "まどの そとを ながめている",
@@ -168,7 +171,7 @@
    "text_snow": "まどの そとの ゆきを めで おっている",
    "pose": "sit",
    "diary": "まどの そとを ながめた",
-   "sec": 10
+   "sec": 25
   }
  },
  "greet": {"text": "{name}が とことこ でむかえに きた", "bubble": "bubble_nya"},

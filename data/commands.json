@@ -120,7 +120,8 @@
  "fun": {
   "note": "家具で あそぶ：manifest の fun（music・warm・read・watch・mirror・smell・water・look）が ついた 家具。住人が ひまな とき ときどき（15%）あそびに いく。見る画面で その 家具を タップすると さそえる。しかたと ことばは character.json の fun。effect は 1かいごと（なつきが ふえるのは 1日 affection_per_day かい まで）",
   "effect": {"play": -10, "affection": 1},
-  "affection_per_day": 10
+  "affection_per_day": 10,
+  "min_sec": 12
  },
  "plant": {"note": "そだてる はちうえ（manifest の grow が ある 家具）。見る画面で タップすると みずを あげる（1日1かい。4:00 で かわる）。日なた（ひるの 日なたの マス）から near マス いないなら 1かいで 1だん、それ いがいは 2かいで 1だん そだつ。grow の さいごの 画像（さいた すがた）に なったら、タップ2かいで つむ：コイン pick_coins、め に もどる", "near": 2, "pick_coins": 15},
  "affection": {
@@ -145,9 +146,9 @@
    "visit_you": {"base": 0.03, "per_level": 0.02, "pet": 0.08}
   }},
  "life": {"note": "住人の くらしの 動き（MUSE.md「5-10」）。たしかさは ひまな ときに 1かい かんがえる ごと。ゲージの 数は 画面に 出す 値",
-  "routine": {"chance": 0.25, "spot": {"あさ": "window", "ひる": "sun", "ゆうがた": "sun", "よる": "bed"}, "sec": [6, 12]},
+  "routine": {"chance": 0.25, "spot": {"あさ": "window", "ひる": "sun", "ゆうがた": "sun", "よる": "bed"}, "sec": [20, 40]},
   "gait": {"fast_gauge": "play", "fast_gte": 70, "fast": 1.6, "slow_gauge": "sleepy", "slow_lte": 30, "slow": 0.6},
-  "sniff": {"sec": 3},
+  "sniff": {"sec": 6},
   "likes": {"chance": 0.2, "show_min": 3, "use": 1, "pet": 2},
   "look": {"sec": 1.2},
   "dream": {"chance": 0.25, "talk": 0.35},
