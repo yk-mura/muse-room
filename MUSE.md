@@ -65,9 +65,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形で読める
@@ -81,12 +81,12 @@ https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
 **スペースの つくりかた**
 
 1. ページは `reference/index.html` を そのまま つかう。かえるのは 3か所 だけ：`<html>` の `data-root="../"` と `data-debug="1"` を けす・`<title>` を「（スペースの名前）」に する・`<script src="pixel.js">`・`<script src="app.js">` の 前に 下の 設定を 入れて、`src` を 下の 固定 URL に する
-2. **本体の 読みかた**：`https://cdn.jsdelivr.net/gh/yk-mura/muse-room@main/reference/app.js` と `.../reference/pixel.js`（`main` の ところが コミットの ID に なっていたら その まま）。`raw.githubusercontent.com` の URL は スクリプトとして 読めない ので つかわない。スペースが そとの スクリプトを 読めない ときは、2つの ファイルの 中身を **1もじも かえずに** ページに 入れる（`<script>` の 中に はりつける）
+2. **本体の 読みかた**：`https://cdn.jsdelivr.net/gh/yk-mura/muse-room@f767f7344477196f758f619215e7dcff638c5ef6/reference/app.js` と `.../reference/pixel.js`（`main` の ところが コミットの ID に なっていたら その まま）。`raw.githubusercontent.com` の URL は スクリプトとして 読めない ので つかわない。スペースが そとの スクリプトを 読めない ときは、2つの ファイルの 中身を **1もじも かえずに** ページに 入れる（`<script>` の 中に はりつける）
 3. **設定**（本体より 前に 1つの `<script>` で）：
    ```html
    <script>
    window.MUSE_ROOM = {
-     root: 'https://raw.githubusercontent.com/yk-mura/muse-room/main/', // assets/・data/・fonts/ の 場所（「素材の読み込み方」）
+     root: 'https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/', // assets/・data/・fonts/ の 場所（「素材の読み込み方」）
      userRoot: './',      // スペースの ファイルの 場所（user/character.json・user/manifest.json・user/*.png が ある ところ）
      debug: false,        // デバッグは スペースでは 出さない
      // storage: { get(key), set(key, value), remove(key) } // localStorage が つかえない スペースだけ。文字列を 読み書き する
@@ -1193,7 +1193,7 @@ Muse が 書いた オーダー家具の 設計図（「1-8」）は、どこか
 公開用リポジトリの `main` には、いちばん新しい公開のお知らせ `release.json` がある。スペースはこれを見て、自分で新しい版に追いつく。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json
+https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/release.json
 ```
 
 ```json

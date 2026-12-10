@@ -1,0 +1,10 @@
+{
+ "version": "v2.0.0",
+ "previous": "v1.13.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/f767f7344477196f758f619215e7dcff638c5ef6/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T16:13:28.111Z",
+ "notes": "v2.0：スペースは 本体を そのまま つかう（みんな おなじ 見た目と 動き）。v1 の スペースは Muse に「スペースを最新にして」と たのむと うつせる（MUSE.md 0-3）。けしき・はしる／ジャンプ・0.5マスの もようがえ・壁かけの 高さ・ゆっくりした 動き",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
