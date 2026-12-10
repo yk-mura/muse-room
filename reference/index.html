@@ -2,6 +2,7 @@
 <html lang="ja" data-root="../" data-debug="1">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light only">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Muse Room（動く見本）</title>
 <style>
@@ -12,7 +13,11 @@ PICTURE: the isometric room, as large as the phone allows
 COLOUR and TYPE: cream windows, dark-brown pixel frames, salmon accent; DotGothic16
 LAYOUT: top bar, room, message, one bottom panel; always fits 100dvh
 */
-:root{color-scheme:light;--panel:236px}
+:root{color-scheme:light only;--panel:236px;
+ /* Muse の 表示枠（ラッパー）が 読む ことの ある 色の 変数。ダーク表示でも この 色に する（MUSE.md「0-4」） */
+ --text:#3A2820;--bg:#F2E0BC;--surface:#FFF4DC;--border:#3A2820;--accent:#E8726A;--muted:#7A5A44;--foreground:#3A2820;--background:#F2E0BC}
+html{background:#F2E0BC}
+#app{color:#3A2820}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html{position:fixed;inset:0}
@@ -116,7 +121,7 @@ button.win.hudw{flex:1;display:block;width:100%;text-align:left;padding:6px 12px
 #overlay.light{background:#F2E0BC;background-image:repeating-conic-gradient(#EEDAB2 0 25%,transparent 0 50%);background-size:12px 12px}
 #overlay.photo{background:#2A201B}
 .stbar i{display:block;width:12px;height:14px;border:2px solid #3A2820}
-.input{font:inherit;font-size:24px;border:0;background:transparent;width:100%;color:#3A2820;outline:none;border-bottom:2px dashed #C9A57A}
+.input{font:inherit;font-size:24px;border:0;background:transparent;width:100%;color:#3A2820;-webkit-text-fill-color:#3A2820;caret-color:#3A2820;outline:none;border-bottom:2px dashed #C9A57A}
 .avb{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;padding:4px 2px;white-space:nowrap}
 .sw{display:inline-flex;gap:2px}.sw i{width:10px;height:10px;border:1px solid #3A2820;display:block}
 .slot>.sw{position:absolute;left:50%;top:17px;transform:translateX(-50%)}
@@ -134,8 +139,8 @@ button.win.hudw{flex:1;display:block;width:100%;text-align:left;padding:6px 12px
 <body>
 <div id="app">
   <div id="top"></div>
-  <div id="roomBox"><div id="stage"></div><div id="pop" class="win"></div></div>
-  <div id="msg" class="win"><div id="msgText">よみこみちゅう…</div></div>
+  <div id="roomBox" role="img" aria-label="へや"><div id="stage" aria-hidden="true"></div><div id="pop" class="win"></div></div>
+  <div id="msg" class="win"><div id="msgText" aria-live="polite">よみこみちゅう…</div></div>
   <div id="panel"></div>
   <div id="overlay"></div>
 </div>

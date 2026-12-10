@@ -125,6 +125,8 @@ function load() {
   // かべがみ・床が リストに ない ときは いつもの ものを 見せて、なまえは room.parked に とっておく（もどったら もどす）
   ensureRooms(); ensureOrder(); fixLook(S.room, isYard()); loadRooms(); S.rooms.forEach((r, i) => gridRoomWalls(i === S.here ? S.furniture : r.furniture || [], isYard(i), i));
   if (R.roomNo === undefined) R.roomNo = S.here;
+  // 開いた ときは 住人の いる へやを 見せる（おつかいちゅうは さいごに 見た へや。「4」の 01）
+  if (R.roomNo !== S.here && S.rooms[R.roomNo] && !(S.errand && S.errand.until)) { syncRoom(); S.here = R.roomNo; const r = S.rooms[S.here]; S.room = r.room; S.furniture = r.furniture; S.drops = r.drops || (r.drops = []); S.treats = r.treats || (r.treats = []); }
   if (S.room.palette === undefined) { const pl = paletteOf(S.resident.avatar) || (S.resident.avatar.source === 'sample' && SAMPLE_AV()[0] ? paletteOf(SAMPLE_AV()[0]) : null); S.room.palette = pl; S.room.tint = false; }
   // へやに コインが おちていた ころの 保存データ：おちていた かずを 住人が もっている ことに する
   if (W().pend === undefined) { let c = 0; S.rooms.forEach(r => { c += (r.drops || []).length; if (r.drops) r.drops.length = 0; }); S.drops.length = 0; W().pend = Math.min(CMD.coins.drop.max, c); }
@@ -434,12 +436,16 @@ const lamps = () => lampsOn() ? S.furniture.filter(f => M[f.name].light) : [];
 const darkColor = () => { const c = LT().dark[band()], w = (weather() || {}).brightness || 1; return c || w < 1 ? hx2(c || '#FFFFFF').map(v => v / 255 * w) : null; };
 function dotsOf(n) { // 画像を 1ドット＝1点で 読む（2×2 の かたまりの 左上）
   if (dotsMemo[n]) return dotsMemo[n]; const I = IM[n], m = M[n]; if (!I || !I.el) return null;
-  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(I.el, 0, 0, m.w, m.h);
+  const c = document.createElement('canvas'); c.width = m.w; c.height = m.h; const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; x.drawImage(I.el, 0, 0, m.w, m.h);
   return (dotsMemo[n] = x.getImageData(0, 0, m.w, m.h).data);
 }
 function glassOf(n) { // 窓の ガラス（空の 3色の ドット）
   const k = 'g|' + n; if (maskMemo[k]) return maskMemo[k]; const d = dotsOf(n); if (!d) return null; const sky = new Set(SKYC), m = new Uint8Array(M[n].w * M[n].h);
   for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 128 && sky.has(toHex([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]])) ? 1 : 0; return (maskMemo[k] = m);
+}
+function glintOf(n) { // 窓の ガラスの ひかり（GLINT の ドット）
+  const k = 't|' + n; if (maskMemo[k]) return maskMemo[k]; const d = dotsOf(n); if (!d) return null; const m = new Uint8Array(M[n].w * M[n].h), g = GLINT.toUpperCase(); let any = 0;
+  for (let i = 0; i < m.length; i++) if (d[i * 4 + 3] > 128 && toHex([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]) === g) { m[i] = 1; any = 1; } return (maskMemo[k] = any ? m : null);
 }
 function litOf(n) { // 光って いる ドット：明かりが ついた 絵と 消えた 絵で ちがう ところ
   const k = 'l|' + n; if (maskMemo[k]) return maskMemo[k]; const on = dotsOf(n), off = M[n].states && M[n].states.off && dotsOf(M[n].states.off.image); if (!on) return null; const m = new Uint8Array(M[n].w * M[n].h);
@@ -493,6 +499,9 @@ function lightLayers() {
   const holes = new Uint8Array(W * H);
   if (D) for (const s of srcs) { const n = s.f.name, m = M[n], lm = litOf(n), d = placeImg(n, s.f, { foot: footOf(s.f) }), fl = s.f.dir === 'left'; if (!lm) continue;
     for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (lm[j * m.w + i]) { const x = d.x + (fl ? m.w - 1 - i : i), y = d.y + j; if (x >= 0 && x < W && y >= 0 && y < H) holes[y * W + x] = 1; } }
+  // 窓の ガラスは そとの けしき なので 暗く しない（「6-1」）
+  if (D && !yard) for (const f of S.furniture.filter(f => M[f.name].window)) { const n = f.name, m = M[n], gm = glassOf(n), lm = glintOf(n), d = placeImg(n, f, { foot: footOf(f) }), fl = f.dir === 'left'; if (!gm) continue;
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) if (gm[j * m.w + i] || (lm && lm[j * m.w + i])) { const x = d.x + (fl ? m.w - 1 - i : i), y = d.y + j; if (x >= 0 && x < W && y >= 0 && y < H) holes[y * W + x] = 1; } }
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const o = y * W + x, s = surfAt(x, y, yard); let lv = 0, col = null;
     if (s) for (const q of srcs) { const fl = s.t === 'f', d = fl ? Math.hypot(s.a - q.a, s.b - q.b) : Math.hypot(s.a - q.a, s.b - q.b, (s.z - q.h) / ZU * L.wall.tall) / L.wall.reach, st = fl ? stepOf(1 - d / q.r, x, y) : stepOf(1 - d / q.r, x, y, L.wall.top, false); if (st > lv) { lv = st; col = q.color; } }
@@ -533,8 +542,33 @@ const pose = p => CH.poses[p] || (p === 'happy' ? CH.poses.idle : null);
 const SUB = { eat: ['sit', 'idle'], ready_1: ['sit'], ready_2: ['idle'], pounce: ['jump', 'walk_1'], jump: ['pounce', 'walk_1'], run_1: ['walk_1'], run_2: ['walk_2'], catch: ['happy', 'idle'] }; // MUSE.md 1-4
 // あしの はこびの 絵：はやい とき（gait 1.25 いじょう）は はしる 絵を 1秒に 6まい、ふつうは あるく 絵を 1秒に 4まい
 const stepPose = (t, fast) => fast ? (Math.floor(t * 6) % 2 ? 'run_2' : 'run_1') : (Math.floor(t * 4) % 2 ? 'walk_2' : 'walk_1');
+// ポーズの くらべかた（「1-4」）：idle と くらべて 不透明な ドットの 数と 絵の ある 範囲の 長い辺。体の 形が 大きく かわる ポーズ（とぶ・はしる・かまえる）は はんいが ひろい。
+// はんいに 入らない ポーズは つかわず 代わり（SUB）で 動かす。window.checkPoses() で 実測を 見られる（ビルドの 報告に のせる）
+const POSE_WIDE = ['jump', 'pounce', 'run_1', 'run_2', 'ready_1', 'ready_2'];
+const poseRange = p => POSE_WIDE.includes(p) ? { dots: [55, 160], long: [70, 170] } : { dots: [70, 140], long: [70, 150] };
+function poseMeasure(n) {
+  const m = M[n], d = m && dotsOf(n); if (!d) return null; let c = 0, x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) if (d[(y * m.w + x) * 4 + 3] > 128) { c++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return { dots: c, long: c ? Math.max(x1 - x0 + 1, y1 - y0 + 1) : 0, w: m.w, h: m.h, anchor: (m.anchor || []).join(',') };
+}
+let poseMemo = null;
+function checkPoses() {
+  const id = CH.poses.idle, I = poseMeasure(id), out = []; if (!I || !I.dots) return out;
+  for (const [p, n] of Object.entries(CH.poses)) { if (typeof n !== 'string' || p === 'idle') continue; const q = poseMeasure(n); if (!q) { out.push({ pose: p, image: n, ok: false, why: 'よめない' }); continue; }
+    const r = poseRange(p), dp = Math.round(q.dots / I.dots * 100), lp = Math.round(q.long / I.long * 100), why = [];
+    if (q.w !== I.w || q.h !== I.h || q.anchor !== I.anchor) why.push(`大きさ・anchor が idle と ちがう（${q.w}×${q.h}・${q.anchor}）`);
+    if (dp < r.dots[0]) why.push(`ドットが すくない ${dp}%`); if (dp > r.dots[1]) why.push(`ドットが おおい ${dp}%`);
+    if (lp < r.long[0]) why.push(`長い辺が みじかい ${lp}%`); if (lp > r.long[1]) why.push(`長い辺が ながい ${lp}%`);
+    out.push({ pose: p, image: n, dots: dp, long: lp, range: r, ok: !why.length, why: why.join('・') }); }
+  return out;
+}
+function poseFine(p) {
+  if (p === 'idle' || p.startsWith('extra:')) return true;
+  if (!poseMemo) { const L = checkPoses(); if (!L.length || L.some(r => r.why === 'よめない')) return true; poseMemo = {}; for (const r of L) { poseMemo[r.pose] = r.ok; if (!r.ok) console.warn(`ポーズ ${r.pose}（${r.image}）は つかわない：${r.why}`); } }
+  return poseMemo[p] !== false;
+}
 function poseImg(p) {
-  let n = CH.poses[p]; if (!n) for (const s of SUB[p] || ['idle']) if (CH.poses[s]) { n = CH.poses[s]; break; }
+  let n = poseFine(p) ? CH.poses[p] : null; if (!n) for (const s of SUB[p] || ['idle']) if (CH.poses[s] && poseFine(s)) { n = CH.poses[s]; break; }
   if (p.startsWith('extra:')) n = p.slice(6);
   return n || CH.poses.idle;
 }
@@ -675,7 +709,7 @@ function build() {
     if (M[n].light && !lampsOn()) n = M[n].states.off.image;
     if (M[n].grow) { if (!f.grow) f.grow = { stage: 0, prog: 0, last: '' }; n = M[n].grow[clamp(f.grow.stage, 0, M[n].grow.length - 1)]; }
     if (n === 'desk_2x1' && S.mugOff) { if (S.mugDay !== dayKey() && new Date().getHours() >= 5) S.mugOff = false; else n = 'desk_2x1_nomug'; }
-    const src = srcOf(n, b, f.dir === 'left'), foot = footOf(f), d = placeImg(n, f, { foot });
+    const src = (M[n].window && glassSrc(n, f, b)) || srcOf(n, b, f.dir === 'left'), foot = footOf(f), d = placeImg(n, f, { foot });
     add({ ...d, src, key: 'f:' + f.id, k: fkey(f), flip: f.dir === 'left', hit: 'f', ref: f, op: ed.drag && ed.drag.f === f ? .55 : 1 });
   }
   // きせつの かざり：いちばん はじめに 置いてある 窓の 上の まんなかに つるす
@@ -1950,6 +1984,7 @@ function roomBtn() {
   const can = ui.mode === 'view'; rbar.style.display = can ? '' : 'none'; if (!can) return; // コマンドを えらんで いる あいだ（メニュー）は 出さない
   const at_ = R().roomNo ?? S.here, key = JSON.stringify([S.here, at_, nm(), S.roomOrder, S.rooms.map((r, i) => roomName(i))]);
   if (rbar.dataset.k === key) return; rbar.dataset.k = key;
+  box.setAttribute('aria-label', `${roomName(S.here)}${here() ? `。${nm()}が いる` : ''}`); // 部屋の 絵の 代わりの 文（「0-4」の 7）
   rbar.innerHTML = S.roomOrder.map(i => { const cur = i === S.here, res_ = at_ === i;
     return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}">${res_ ? ic(cur ? 'icon_paw_light' : 'icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span></button>`; }).join('');
 }
@@ -2536,20 +2571,59 @@ const SCENE_Y = 84; // けしきの 下の はし（部屋の 絵の y ドット
 const groundMemo = {};
 function groundOf(n) { if (groundMemo[n]) return groundMemo[n]; const el = IM[n].el, c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight; const x = c.getContext('2d'); x.drawImage(el, 0, 0); const d = x.getImageData(1, c.height - 1, 1, 1).data; return (groundMemo[n] = `rgb(${d[0]},${d[1]},${d[2]})`); }
 const sceneEl = document.createElement('div'); sceneEl.id = 'scene'; box.prepend(sceneEl);
-function skyBg() {
+// いまの けしき（skyBg と 窓の ガラスで おなじ ものを つかう）
+function sceneNow() {
   const b = band(), wx = weather(), night = b === 'よる', c = wx && wx.sky ? wx.sky[night ? 'night' : 'day'] : b === 'ひる' ? SKYC : SKY[b];
   const snow = (wx && wx.fall === 'snow') || [12, 1, 2].includes(monthNow()), sn = `bg_scene_${BG_KEY[b] || 'hiru'}${snow ? '_snow' : ''}`, sm = M[sn];
-  const w = box.clientWidth, h = Math.max(60, box.clientHeight - RBAR_H), ty = (h - 216 * scale) / 2;
-  const k = c.join() + (wx && wx.fall || '') + sn + scale + h; if (k === bgKey) return; bgKey = k;
+  const w = box.clientWidth, H = box.clientHeight, h = Math.max(60, H - RBAR_H), ty = (h - 216 * scale) / 2, ok = !!(sm && IM[sn] && IM[sn].src), dim = !!(wx && wx.sky);
+  return { b, wx, night, c, sn, sm, w, H, h, ty, ok, dim, sky: dim ? [c[0], c[2]] : (sm && sm.sky) || [c[0], c[2]], key: c.join() + (wx && wx.fall || '') + sn + scale + h + 'H' + H };
+}
+function skyBg() {
+  const Q = sceneNow(), { wx, night, c, sn, sm, w, h, ty } = Q;
+  if (Q.key === bgKey) return; bgKey = Q.key;
   box.style.backgroundColor = c[2]; box.style.backgroundImage = `repeating-conic-gradient(${c[1]}55 0 25%,transparent 0 50%)`; box.style.backgroundSize = '12px 12px';
-  if (sm && IM[sn] && IM[sn].src) {
-    const sky = sm.sky || [c[0], c[2]], dim = wx && wx.sky;
-    box.style.backgroundImage = `linear-gradient(${sky[0]}, ${sky[1]})`; box.style.backgroundSize = '';
+  if (Q.ok) {
+    const dim = Q.dim;
+    box.style.backgroundImage = `linear-gradient(${Q.sky[0]}, ${Q.sky[1]})`; box.style.backgroundSize = '';
     const by = ty + SCENE_Y * scale, gc = groundOf(sn);
     Object.assign(sceneEl.style, { backgroundImage: `url(${IM[sn].src}), linear-gradient(transparent ${by - 1}px, ${gc} ${by - 1}px)`, backgroundSize: `${sm.w * scale}px ${sm.h * scale}px, 100% 100%`, backgroundRepeat: 'repeat-x, no-repeat', backgroundPosition: `${(w - sm.w * scale) / 2}px ${by - sm.h * scale}px, 0 0`, filter: dim ? 'brightness(.82) saturate(.65)' : '' });
-    if (dim) box.style.backgroundImage = `linear-gradient(${c[0]}, ${c[2]})`;
   } else sceneEl.style.backgroundImage = '';
   box.classList.toggle('wx-rain', !!wx && wx.fall === 'rain'); box.classList.toggle('wx-snow', !!wx && wx.fall === 'snow'); box.classList.toggle('wx-night', night);
+}
+// 窓の ガラス（「6-1」）：ガラスの ドットに、その ばしょの うしろに 見える けしき（けしき・空の グラデーション・地面）を そのまま 描く。
+// 窓の 外と 部屋の うしろの けしきが いつも つながる。GLINT の ドット（ガラスの ひかり）は けしきに 白を 45% かさねる。あめ・ゆきの つぶは そのまま
+const GLINT = '#EAF6FC', glassCache = new Map();
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+function dimRGB([r, g, b]) { r *= .82; g *= .82; b *= .82; const s = .65; return [(.213 + .787 * s) * r + (.715 - .715 * s) * g + (.072 - .072 * s) * b, (.213 - .213 * s) * r + (.715 + .285 * s) * g + (.072 - .072 * s) * b, (.213 - .213 * s) * r + (.715 - .715 * s) * g + (.072 + .928 * s) * b].map(v => clamp(Math.round(v), 0, 255)); }
+function sceneAt(Q, X, Y) { // 部屋の 絵の ドット (X, Y) の うしろに 見える いろ
+  const { sm, sn } = Q, sy = Math.floor(Y) - SCENE_Y + sm.h;
+  if (sy >= sm.h) { const g = groundOf(sn).match(/\d+/g).map(Number); return Q.dim ? dimRGB(g) : g; }
+  if (sy >= 0) { const d = dotsOf(sn), sx = ((Math.floor(X + (sm.w - 258) / 2) % sm.w) + sm.w) % sm.w, o = (sy * sm.w + sx) * 4; if (d && d[o + 3] > 128) { const g = [d[o], d[o + 1], d[o + 2]]; return Q.dim ? dimRGB(g) : g; } }
+  const t = clamp((Q.ty + (Y + .5) * scale) / Math.max(1, Q.H), 0, 1), A = hexRGB(Q.sky[0]), B = hexRGB(Q.sky[1]);
+  return A.map((v, i) => Math.round(v + (B[i] - v) * t));
+}
+function glassSrc(n, f, b) {
+  const I = IM[n], m = M[n]; if (!m.window || !I || !I.el || isYard()) return null;
+  const Q = sceneNow(); if (!Q.ok || !dotsOf(Q.sn)) return null;
+  const gm = glassOf(n), lm = glintOf(n); if (!gm) return null;
+  const wx = Q.wx, tp = m.tint ? curTint() : null, fall = wx && wx.fall ? { kind: wx.fall, fr: Math.floor(clock * 4) % 4 } : null, d = placeImg(n, f, { foot: footOf(f) }), fl = f.dir === 'left';
+  const k = [n, d.x, d.y, fl, Q.key, tp ? tp.key : '', fall ? fall.kind + fall.fr : ''].join('|');
+  if (glassCache.has(k)) return glassCache.get(k);
+  if (glassCache.size > 60) glassCache.clear();
+  const skyV = new Set(SKYC.map(h => parseInt(h.slice(1), 16)));
+  const src = recolor(I.el, tp ? tintMap(n, tp) : {}, fall, x => {
+    const W = x.canvas.width, sx = W / m.w, sy = x.canvas.height / m.h, id = x.getImageData(0, 0, W, x.canvas.height), D = id.data;
+    for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) {
+      const o = j * m.w + i; if (!gm[o] && !(lm && lm[o])) continue;
+      const p0 = (Math.floor(j * sy) * W + Math.floor(i * sx)) * 4, v = (D[p0] << 16) | (D[p0 + 1] << 8) | D[p0 + 2];
+      if (gm[o] && !skyV.has(v)) continue; // あめ・ゆきの つぶ
+      let c = sceneAt(Q, d.x + (fl ? m.w - 1 - i : i) + .5, d.y + j + .5);
+      if (!gm[o]) c = c.map(v => Math.round(v + (255 - v) * .45));
+      for (let yy = Math.floor(j * sy); yy < Math.floor((j + 1) * sy); yy++) for (let xx = Math.floor(i * sx); xx < Math.floor((i + 1) * sx); xx++) { const p = (yy * W + xx) * 4; D[p] = c[0]; D[p + 1] = c[1]; D[p + 2] = c[2]; D[p + 3] = 255; }
+    }
+    x.putImageData(id, 0, 0);
+  });
+  glassCache.set(k, src); return src;
 }
 function frame(t) {
   const dt = Math.min(.1, (t - (last || t)) / 1000); last = t; clock += dt;
@@ -2577,9 +2651,10 @@ function start() {
   const hv = location.hash.match(/visit=([\w-]+)/); if (hv && S.setupDone) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => askLinkCard(hv[1]), 800); }
   requestAnimationFrame(() => { window.__ready = true; frame(performance.now()); }); // テストは __ready を まつ（1まいめを 描いた あと）
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
+  window.checkPoses = checkPoses; // Muse が ポーズの 実測を 見る 入り口（「1-4」）
   window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く 入り口（「8-2」）
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, greet, seasonSpot, lightsOut, lightsBack, curRoom, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, liftSel, blockedSet, poseImg, stepPose, gatherCoins, holdCoins, takeCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, askLinkCard, friendBlock, friendUnblock, isBlocked, inEvery, parseCard, goalDone, renderGoals, perfEff, mgCapped, offShort, thumbSize, openStatus, openAlbum, delAlbum, toast, gst: () => gst, endVisit, addFriend, openFriends, friendCall, playGuest, startErrand, errandBack, outNow, mg, wk, fs, mgOpen, mgTap, mgQuit, walkJump, catalogItems, renderDress, dr, skyBg, openOrder, openSettings, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; store.set(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, greet, seasonSpot, lightsOut, lightsBack, curRoom, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, liftSel, blockedSet, poseImg, checkPoses, poseRange, resetPoseCheck: () => { poseMemo = null; }, stepPose, gatherCoins, holdCoins, takeCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, glintOf, glassSrc, sceneNow, sceneAt, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, askLinkCard, friendBlock, friendUnblock, isBlocked, inEvery, parseCard, goalDone, renderGoals, perfEff, mgCapped, offShort, thumbSize, openStatus, openAlbum, delAlbum, toast, gst: () => gst, endVisit, addFriend, openFriends, friendCall, playGuest, startErrand, errandBack, outNow, mg, wk, fs, mgOpen, mgTap, mgQuit, walkJump, catalogItems, renderDress, dr, skyBg, openOrder, openSettings, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; store.set(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }
