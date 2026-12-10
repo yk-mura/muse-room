@@ -6,7 +6,7 @@
    "label": "ごはん",
    "icon": "icon_food",
    "items": [
-    {"id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "price": 10, "effect": {"hunger": 60, "sleepy": 10}, "text": "ごはんざらを いっぱいにする"},
+    {"id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "price": 10, "effect": {"hunger": 60}, "text": "ごはんざらを いっぱいにする"},
     {"id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "price": 5, "effect": {"affection": 5, "hunger": 5}, "limit": "treat"},
     {"id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "price": 8, "effect": {"affection": 3, "hunger": 15}, "limit": "treat"},
     {"id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "price": 15, "effect": {"affection": 8}, "limit": "treat", "favorite": true}
@@ -62,7 +62,7 @@
   "note": "画面に出すゲージ。どれも「いっぱい＝まんぞく」で見せる。保存する値（needs）はそのままで、invert が true のものは 100 − 値 を出す。low 以下に なったら バーを 赤で ぬる（「！」は つけない）。アイコンは いつも そのまま（ぬらない）。label は4文字まで（01 で1行に入るように）。文言を変えるときはここだけ直す",
   "low": 30,
   "items": [
-   {"need": "hunger", "label": "まんぷく", "icon": "icon_food", "color": "#E8726A", "invert": false},
+   {"need": "hunger", "label": "まんぷく", "icon": "icon_food", "color": "#7DB45A", "invert": false},
    {"need": "sleepy", "label": "げんき", "icon": "icon_zzz", "color": "#6A7FC4", "invert": true},
    {"need": "play", "label": "たのしい", "icon": "icon_note", "color": "#F7B23A", "invert": true},
    {"need": "pet", "label": "しあわせ", "icon": "icon_star", "color": "#E8726A", "invert": true}
@@ -73,7 +73,7 @@
   "label": "コイン",
   "icon": "icon_coin",
   "start": 100,
-  "drop": {"image": "coin_1x1", "every_min": 60, "amount": 5, "max": 5},
+  "drop": {"image": "bubble_coin", "every_min": 60, "amount": 5, "max": 5, "note": "コインは へやに おかない。60ぷんに 5ずつ 住人が あつめて もち（5かい ぶん まで）、タップで うけとる"},
   "daily": {"amount": 30, "reset": "04:00"},
   "wand_catch": 2,
   "yarn_catch": 1,
@@ -127,7 +127,7 @@
   "note": "なつき。points が per_level ごとに Lv が 1 あがる（上限なし。levels は その Lv で できるように なる こと）。あがった ときは キラキラ・ハート・メッセージ「なつき Lv.◯ に なった！ （unlock）」。ハートは とどいた Lv. の かずだけ 出す。icon は なつきの アイコン（ハート。しあわせの ゲージは 星に して かぶらないように する）",
   "icon": "icon_heart",
   "per_level": 50,
-  "levels": [{"lv": 1, "unlock": ""}, {"lv": 2, "unlock": "てから おやつを たべる・となりの へやが つかえる"}, {"lv": 3, "unlock": "よぶと よってくる"}, {"lv": 4, "unlock": "でむかえで かけよって くる"}, {"lv": 5, "unlock": "すりすり する・ひとりごとが ふえる"}]
+  "levels": [{"lv": 1, "unlock": ""}, {"lv": 2, "unlock": "てのひらから おやつを たべる・となりの へやが つかえる"}, {"lv": 3, "unlock": "よぶと よってくる"}, {"lv": 4, "unlock": "でむかえで かけよって くる"}, {"lv": 5, "unlock": "すりすり する・ひとりごとが ふえる"}]
  },
  "rooms": {"note": "そと・へや・となりの へや：左から ならぶ。そとは はじめから ある（左奥の 壁が なく、右奥が 家の そとかべ）。なつき unlock_level で となりの へやが 右に ふえる（ただ）。01 の 部屋の 下の へやの バーで いく（画面が スライドする）。住人は move の きまりで ついてきたり のこったり、じぶんで うごいたり する（MUSE.md「5-7」）", "max": 2, "unlock_level": 2,
   "move": {
@@ -161,12 +161,13 @@
  "visit": {"note": "あそびに いく：じぶんの 住人の カード（なまえ・いろ・スペースの アドレス）を ともだちに おくる。うけとった へやに stay_min ぷん あそびに きて、かえる ときに おみやげ（gift.treat を ゆかに・コイン gift.coins）を おいていく。1日 per_day にん まで、おなじ こは 1日1かい", "stay_min": 3, "per_day": 3, "gift": {"treat": "treat_niboshi", "coins": 10}},
  "friends": {"note": "こうりゅう：カードを うけとった こ・あそびに きた こは フレンドに なる（S.friends、max にん まで。あたらしい じゅん）。フレンド から よぶと、カードの なまえ・いろで stay_min ぷん あそびに くる（visit の per_day と おなじ わく。おなじ こは 1日1かい）。あそびに きた とき・いっしょに あそんだ ときに なかよし ポイント（pts）が ふえて、levels の ポイントで ハートが ふえる（さいだい 5こ）。いっしょに あそぶ は おきゃくさんを タップ（1かいの あそびに くる で 1かい）", "max": 30, "pts": {"visit": 1, "play": 1}, "levels": [1, 3, 6, 10, 15]},
  "outing": {
-  "note": "おでかけ。errand（おつかい）：住人が min ぷん へやから いなくなって、コイン coins[0]〜coins[1] と、find の かくりつで みつけたもの（finds の 家具。もようがえに ならぶ）を もって かえる。とちゅうで アプリを とじても かえった ことに なる。walk（さんぽ）：sec びょうの ミニゲーム。タップで ジャンプして いし・みずたまりを よけて、コインを ひろう（1まい coin コイン）。fish（つり）：casts かい なげる。wait びょう まつと うきが しずむ（bite びょう）ので、その あいだに タップ。fish の さかなが weight の わりあいで かかり、coins コイン",
-  "errand": {"min": 3, "coins": [5, 15], "find": 0.35, "finds": ["found_shell_1x1", "found_acorn_jar_1x1", "found_stones_1x1", "found_pinecone_1x1", "found_bottle_1x1"]},
-  "walk": {"sec": 20, "coin": 2},
-  "fish": {"casts": 5, "wait": [1.5, 4], "bite": 0.8, "fish": [{"image": "mg_fish_1", "weight": 60, "coins": 3}, {"image": "mg_fish_2", "weight": 30, "coins": 8}, {"image": "mg_fish_3", "weight": 10, "coins": 20}]}
+  "note": "おでかけ。errand（おつかい）：住人が min ぷん へやから いなくなって、コイン coins[0]〜coins[1] と、find の かくりつで みつけたもの（finds の 家具。もようがえに ならぶ）を もって かえる。とちゅうで アプリを とじても かえった ことに なる。walk（さんぽ）：sec びょうの ミニゲーム。タップで ジャンプして いし・みずたまりを よけて、コインを ひろう（1まい coin コイン）。fish（つり）：casts かい なげる。wait びょう まつと うきが しずむ（bite びょう）ので、その あいだに タップ。fish の さかなが weight の わりあいで かかり、coins コイン。さんぽ・つりで コインが もらえるのは あわせて 1日 coin_plays かい まで（それより あとも あそべる。コインは 0）。たのしい・なつき などの よい 変化は せいせきで 0.4〜1 ばい（さんぽ：つまずいた かず、つり：つれた かず／3。MUSE.md「5-11」）",
+  "errand": {"min": 3, "coins": [15, 30], "find": 0.5, "finds": ["found_shell_1x1", "found_acorn_jar_1x1", "found_stones_1x1", "found_pinecone_1x1", "found_bottle_1x1"]},
+  "coin_plays": 3,
+  "walk": {"sec": 20, "coin": 1},
+  "fish": {"casts": 5, "wait": [1.5, 4], "bite": 0.8, "fish": [{"image": "mg_fish_1", "weight": 60, "coins": 2}, {"image": "mg_fish_2", "weight": 30, "coins": 5}, {"image": "mg_fish_3", "weight": 10, "coins": 12}]}
  },
- "inbox": {"note": "伝言板：もようがえの「Muse に たのむ」の「▶ たのむ」と、せっていの「Muse に さいしんを たのむ」で Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 30, "min_min": 5}},
+ "inbox": {"note": "伝言板：もようがえの「Muse に たのむ」の「▶ たのむ」と、せっていの「Muse に さいしんを たのむ」で Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる（はじめは 180＝3じかん。見張りの たびに Muse を つかう ので ながめ。いそぐ ときは チャットで「たのみを 見て」）。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 180, "min_min": 5}},
  "light": {
   "note": "あかり（MUSE.md 6-2）。床と 壁の 1ドット ずつ 光の 強さ I（0〜1）を もとめ、steps で だん（I が steps[2] より 上は 3、steps[1] より 上は 2、steps[0] より 上は 1、0 より 上で (x＋y) が 偶数の ドットは 1＝ふちの いちまつ）に する。光は screen 合成で、いろ × strength[だん]。暗さは multiply 合成で、dark の いろ（天気の brightness を かける）を undark[だん] だけ 白に よせる。ランプの かさ・火 など 光って いる ドットは 白（暗く しない）。glow は manifest に glow が ない 明かりの きまり（h は H に かける 数）。wall は 壁の 光（reach：とどく はやさ、tall：たての のび、top：いちばん 明るい だん。壁は ふちの いちまつ なし）。sun は 窓の 日なた（k：高さ 1ドットで 壁から はなれる マス、s：よこに ずれる マス、strength：screen の 強さ）",
   "steps": [0.12, 0.4, 0.7],
