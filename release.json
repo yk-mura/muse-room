@@ -1,0 +1,10 @@
+{
+ "version": "v1.11.0",
+ "previous": "v1.10.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/aa0617c1950cb59d3fdf2874a2f417cfd6c4f543/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T12:28:30.710Z",
+ "notes": "たのむコマンド・あかりの作りなおし・壁のマス目・時計がいまの時刻をさす・オーダー家具の立体感",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
