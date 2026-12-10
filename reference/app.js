@@ -71,7 +71,7 @@ const dayKey = () => { const d = new Date(now() - 4 * 3600e3); return `${d.getFu
 function fresh() {
   return {
     schemaVersion: 1, roomId: rid(), createdAt: new Date().toISOString(), savedAt: now(), setupDone: false,
-    space: { name: '', builtFrom: 'proto', dataVersion: 'proto', mods: [] },
+    space: { name: '', builtFrom: 'proto', dataVersion: 'proto', mods: [], inbox: [] },
     resident: { name: 'マヌ', avatar: { source: 'sample', name: 'マヌ', description: '見本のマヌルネコ', fingerprint: 'sample', palette: SAMPLE_AV()[0] ? SAMPLE_AV()[0].palette : undefined }, variant: 'normal',
       a: 3.5, b: 3.5, needs: { ...START.resident.needs }, affection: { level: 1, points: 0 }, treatsToday: { date: dayKey(), count: 0 }, petsToday: { date: dayKey(), count: 0 } },
     room: { ...START.room },
@@ -92,6 +92,7 @@ function load() {
   S.parked = S.parked.filter(f => { if ((f.room !== undefined && f.room !== S.here) || !M[f.name] || !fits(f, null)) return true; delete f.room; S.furniture.push(f); return false; });
   if (isNew) setupRoom();
   // あとから ふえた ところ（ない 保存データは ここで たす。しらない キーは そのまま のこす）
+  if (!S.space) S.space = { name: '', builtFrom: 'proto', dataVersion: 'proto', mods: [] }; cleanInbox();
   if (!S.wear) S.wear = { owned: [], on: {} }; if (!S.settings) S.settings = { sound: false, bgm: false }; if (!S.diary) S.diary = {}; if (!S.guests) S.guests = [];
   const R = S.resident; if (R.treatsToday.date !== dayKey()) R.treatsToday = { date: dayKey(), count: 0 };
   // time passed while closed (max 12h)
@@ -105,7 +106,7 @@ function load() {
   if (!S.room) { S.room = { ...START.room }; START.furniture.filter(f => M[f.name].window || M[f.name].door).forEach((f, i) => S.furniture.push({ id: 'fx' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })); }
   // アバターの いろが なかった ころの 保存データ：いろは おぼえるが、みためは かえない（へやタブで「アバターの いろ」に できる）
   // かべがみ・床が リストに ない ときは いつもの ものを 見せて、なまえは room.parked に とっておく（もどったら もどす）
-  ensureRooms(); fixLook(S.room, isYard()); loadRooms();
+  ensureRooms(); ensureOrder(); fixLook(S.room, isYard()); loadRooms();
   if (R.roomNo === undefined) R.roomNo = S.here;
   if (S.room.palette === undefined) { const pl = paletteOf(S.resident.avatar) || (S.resident.avatar.source === 'sample' && SAMPLE_AV()[0] ? paletteOf(SAMPLE_AV()[0]) : null); S.room.palette = pl; S.room.tint = false; }
   dropCoins(); awayInfo.drops = S.drops.length - awayInfo.drops; S.lastDay = dayKey();
@@ -474,7 +475,7 @@ function walk(dt) {
   res.frame += dt * gait(); if (res.path.length) res.pose = Math.floor(res.frame * 4) % 2 ? 'walk_2' : 'walk_1';
 }
 function tickRes(dt) {
-  birdTick();
+  birdTick(); inboxTick();
   if (res.bubbleT > 0 && (res.bubbleT -= dt) <= 0) res.bubble = null;
   if (res.hop) return hopTick(dt);
   if (res.path.length) return walk(dt);
@@ -732,6 +733,7 @@ function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement
 // clicks on buttons
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (ov.contains(b) && e.detail > 0 && downAt < ovAt) return; // キーボード・プログラムからの クリック（detail 0）は とおす
   if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress(); if (c.action === 'settings') return openSettings();
     if (!here() && c.id === 'play') return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`); ui.mode = 'menu'; ui.cmd = c.id; say(`${c.label}：なにを する？`); render(); return; }
   if (b.dataset.item) { const it = cmd(ui.cmd).items.find(x => x.id === b.dataset.item), off = itemOff(it); if (off) return say(off); return doItem(it); }
@@ -763,11 +765,15 @@ document.addEventListener('click', e => {
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
   if (a === 'shoot') shoot();
   if (a === 'share-now') sharePhoto();
-  if (a === 'room-go') { const i = +b.dataset.i; if (i === S.here) openRename(); else goRoom(i); }
+  if (a === 'room-go') { const i = +b.dataset.i; if (i !== S.here) goRoom(i); }
+  if (a === 'room-up' || a === 'room-down') { moveRoom(+b.dataset.i, a === 'room-up' ? -1 : 1); openSettings(); }
+  if (a === 'room-rename') openRename(+b.dataset.i);
   if (a === 'room-name') renameRoom();
   if (a === 'diary') openDiary();
   if (a === 'snd') toggleSound(b.dataset.k);
   if (a === 'upd-check') checkUpdate();
+  if (a === 'req-upd') { const r = reqAdd('update'); toast(r.ok ? 'Muse に たのんだよ' : r.reason); const ru = document.getElementById('reqUpd'); if (ru) ru.innerHTML = reqUpdHtml(); }
+  if (a === 'req-furn') { const el = document.getElementById('reqIn'), r = reqAdd('furniture', el ? el.value : ''); toast(r.ok ? 'Muse に たのんだよ' : r.reason); if (r.ok) openOrder(); }
   if (a === 'dress-end') exitDress();
   if (a === 'away-ok') { closeOv(); greet(); }
   if (a === 'album-open') openAlbum(+b.dataset.i);
@@ -1106,7 +1112,10 @@ function openOrder() {
   if (S.custom.length >= CUSTOM_MAX) return say(`オーダー家具は ${CUSTOM_MAX}こ までだよ。いらない ものを しまってね`);
   const th = THEMES && S.theme && THEMES.themes.find(t => t.id === S.theme), have = new Set(S.custom.map(r => r.name)), list = (SAMPLES && SAMPLES.samples) || [];
   const ideas = th ? th.orders : [];
-  openOv(`<div class="win"><div class="t16 nw">オーダー：どんな かぐが ほしい？</div><div class="t12 sub">ほんとうの スペースでは Muse に ことばで たのむと、Muse が 設計図を かいて とどける。しさくばんは みほんから えらぶ</div></div>
+  openOv(`<div class="win" id="orderReq"><div class="t16 nw">オーダー：どんな かぐが ほしい？</div>
+      <div class="row" style="gap:6px;margin-top:6px"><input id="reqIn" class="input" maxlength="${INBOX().text_max}" placeholder="れい：まどべの 本だな" style="flex:1;min-width:0;font-size:16px"><button class="win hot btn" data-act="req-furn" style="flex:none;width:auto;min-height:40px;padding:0 12px"><span class="t16 nw">▶ たのむ</span></button></div>
+      <div class="t12 sub">Muse が 見に きたら 設計図を とどけるよ（ふだんは ${INBOX().watch.inbox_min}ぷん ごと）</div>${reqList('furniture')}</div>
+    <div class="t12 sub" style="padding:0 4px">しさくばんには Muse が いないので、みほんを えらぶと すぐ とどく</div>
     ${ideas.length ? `<div class="win"><div class="t12 sub">${esc(th.label)}の へやに おすすめ</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${ideas.map(o => { const i = list.findIndex(r => r.name === o.sample); return `<button class="chip${i < 0 || have.has(o.sample) ? ' off' : ''}" data-act="order-pick" data-i="${i}">${esc(o.idea)}${i < 0 ? '（しさくばんには ない）' : have.has(o.sample) ? '（もう ある）' : ''}</button>`; }).join('')}</div></div>` : ''}
     <div class="win" style="flex:1;min-height:0;overflow:auto"><div class="ogrid">${list.map((r, i) => { const pv = previewSrc(r); return `<button class="oslot${have.has(r.name) ? ' off' : ''}" data-act="order-pick" data-i="${i}"><img src="${pv.src}" style="height:${Math.min(40, pv.h * .7)}px" alt=""><span class="t12 nw">${esc(r.label)}</span>${have.has(r.name) ? '<span class="t12 sub">もう ある</span>' : ''}</button>`; }).join('')}</div></div>
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}やめる</span></button>`, 'light');
@@ -1201,7 +1210,10 @@ function rotateSel() {
 function deleteSel() { const f = ed.sel; if (!f) return; S.furniture = S.furniture.filter(x => x !== f); selectF(null); renderCatalog(); say(`${shortLabel(f.name)}を しまった。`); }
 
 // ---------- overlays: 04 status, 05 setup, camera ----------
-function openOv(html, cls = '') { ov.className = 'on ' + cls; ov.innerHTML = html; }
+// ovAt：ウィンドウを 開いた 時刻、downAt：さいごに ゆびが ふれた 時刻。ウィンドウを 開く まえに はじまった タップの クリックは、開いた ウィンドウの ボタンに あてない（ゆびを はなした ところの ボタンが かってに おされない ように）
+let ovAt = 0, downAt = 0;
+document.addEventListener('pointerdown', () => { downAt = performance.now(); }, true);
+function openOv(html, cls = '') { const fresh_ = !ov.classList.contains('on'); ov.className = 'on ' + cls; ov.innerHTML = html; if (fresh_) ovAt = performance.now(); }
 function closeOv() { ov.className = ''; ov.innerHTML = ''; ov.style.paddingTop = ''; if (ui.mode === 'camera') { ui.mode = 'view'; render(); } }
 const STW = 128; // 04 の ゲージの はば（なつき Lv. の 文字が 入るように 5本 そろえる）
 function openStatus() {
@@ -1224,7 +1236,7 @@ function openStatus() {
 }
 // ---------- せってい：おと・BGM・へやの ID・バージョン・アップデート（コマンドの「せってい」） ----------
 const RELEASE_URL = 'https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json';
-let VER = null, upd = ''; // VER：しさくばんの もとに なった 公開版（data/version.json）。upd：アップデートを しらべた けっか
+let VER = null, upd = '', updRebuild = ''; // updRebuild：しらべて 見つかった 作り直しの 版（Muse に たのむ ボタンを 出す） // VER：しさくばんの もとに なった 公開版（data/version.json）。upd：アップデートを しらべた けっか
 const curVer = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER && VER.version;
 const verText = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER ? `${VER.version}＋かいはつちゅう${VER.commit ? `（${VER.commit}）` : ''}` : 'しさくばん';
 const vnum = v => String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1237,13 +1249,23 @@ function openSettings() {
     <div style="border-top:2px dashed #C9A57A"></div>
     <div class="row" style="gap:6px">${sndBtn('sound')}${sndBtn('bgm')}</div>
     <div style="border-top:2px dashed #C9A57A"></div>
+    <div class="t12 sub">へやの ならびと なまえ（上が へやの バーの ひだり）</div>
+    <div id="roomOrder" style="display:flex;flex-direction:column;gap:4px">${S.roomOrder.map((i, k) => `<div class="row" data-room="${i}" style="gap:4px;min-width:0">
+      <button class="win btn rmv" data-act="room-up" data-i="${i}" aria-label="${esc(roomName(i))}を ひだりへ"${k === 0 ? ' disabled' : ''}><span class="t16">▲</span></button>
+      <button class="win btn rmv" data-act="room-down" data-i="${i}" aria-label="${esc(roomName(i))}を みぎへ"${k === S.roomOrder.length - 1 ? ' disabled' : ''}><span class="t16">▼</span></button>
+      <span class="t16 nw" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;padding-left:4px">${esc(roomName(i))}</span>
+      <button class="win btn" data-act="room-rename" data-i="${i}" style="width:auto;flex:none;padding:0 10px;min-height:40px"><span class="row t12 nw">${ic('icon_pen', 's')}なまえ</span></button></div>`).join('')}</div>
+    <div class="t12" id="roomMsg" aria-live="polite" style="min-height:15px"></div>
+    <div style="border-top:2px dashed #C9A57A"></div>
     ${setRow('へやの ID', 'setId', S.roomId)}
     ${setRow('バージョン', 'setVer', verText())}
     <button class="win btn" data-act="upd-check"><span class="row t16 nw">${ic('icon_rotate', 's')}アップデートを しらべる</span></button>
     <div class="t12" id="updMsg" aria-live="polite" style="min-height:30px;line-height:15px">${esc(upd)}</div>
+    <div id="reqUpd" style="display:flex;flex-direction:column;gap:6px">${reqUpdHtml()}</div>
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
 }
 // release.json を すぐ 読む（「9-1」と おなじ くらべかた）。しさくばんは とりこまず、けっかを 出す だけ
+const reqUpdHtml = () => (updRebuild ? `<button class="win hot btn" data-act="req-upd"><span class="row t16 nw">${ic('icon_pen', 's')}Muse に さいしんを たのむ</span></button><div class="t12 sub">Muse が 見に きたら さいしんに するよ（ふだんは ${INBOX().watch.inbox_min}ぷん ごと）</div>` : '') + reqList('update', 1);
 async function checkUpdate() {
   const show = t => { upd = t; const el = document.getElementById('updMsg'); if (el) el.textContent = t; };
   show('しらべています…');
@@ -1252,8 +1274,52 @@ async function checkUpdate() {
     const j = await r.json(); if (!j || typeof j.version !== 'string' || !/^v\d+\.\d+\.\d+$/.test(j.version)) throw 0;
     const cur = curVer();
     if (cur && !newer(j.version, cur)) return show(`さいしんです（${j.version}）`);
+    updRebuild = j.update === 'data' && j.schemaVersion === S.schemaVersion ? '' : j.version; const ru = document.getElementById('reqUpd'); if (ru) ru.innerHTML = reqUpdHtml();
     show(j.update === 'data' && j.schemaVersion === S.schemaVersion ? `あたらしい データ ${j.version} が あります。${S.space.dataVersion === 'proto' ? '（しさくばんでは とりこまない）' : 'とりこみます'}` : `あたらしい バージョン ${j.version} が あります。Muse に『スペースを さいしんに して』と たのんでね`);
   } catch (e) { show('いまは しらべられませんでした。あとで もういちど ためしてね'); }
+}
+// ---------- 伝言板（Muse への たのみ。MUSE.md「8-2」） ----------
+// 書けるのは この スペースの「たのむ」ボタン だけ（reqAdd）。カード・おきゃくさん・data 更新からは 書かない
+const INBOX = () => Object.assign({ max: 50, text_max: 40, watch: { release_min: 5, inbox_min: 30 } }, CMD.inbox || {});
+const REQ_TYPES = ['update', 'furniture'];
+let inboxDirty = true;
+function cleanInbox() {
+  const I = INBOX(), ok = x => x && typeof x === 'object' && /^req_[a-z0-9]{6,16}$/.test(x.id) && REQ_TYPES.includes(x.type) && ['new', 'done', 'failed'].includes(x.status) && typeof x.day === 'string' && (x.type !== 'furniture' || (typeof x.text === 'string' && x.text.length >= 1 && x.text.length <= I.text_max));
+  const L = (Array.isArray(S.space.inbox) ? S.space.inbox : []).filter(ok).map(x => ({ id: x.id, type: x.type, ...(x.type === 'furniture' ? { text: x.text } : {}), at: String(x.at || ''), day: x.day, status: x.status, ...(x.status === 'failed' ? { reason: String(x.reason || 'できなかった').slice(0, 60) } : {}), ...(x.status === 'done' && typeof x.name === 'string' ? { name: x.name } : {}), ...(x.seen ? { seen: true } : {}) }));
+  while (L.length > I.max) { const i = L.findIndex(x => x.status !== 'new'); L.splice(i >= 0 ? i : 0, 1); }
+  S.space.inbox = L;
+}
+function reqAdd(type, text) {
+  const I = INBOX();
+  if (!REQ_TYPES.includes(type)) return { ok: false, reason: 'その たのみは できないよ' };
+  if (type === 'furniture') { text = String(text || '').replace(/[\u0000-\u001f]/g, ' ').trim(); if (!text) return { ok: false, reason: 'ほしい 家具を かいてね' }; if ([...text].length > I.text_max) return { ok: false, reason: `${I.text_max}もじ までだよ` }; }
+  if (type === 'update' && S.space.inbox.some(x => x.type === 'update' && x.status === 'new')) return { ok: false, reason: 'もう たのんであるよ' };
+  const id = 'req_' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+  S.space.inbox.push({ id, type, ...(type === 'furniture' ? { text } : {}), at: new Date(now()).toISOString(), day: dayKey(), status: 'new' }); cleanInbox(); save();
+  return { ok: true, id };
+}
+// Muse（エージェント）が よぶ 入り口：まだの たのみを 古い じゅんに
+const readInbox = () => S.space.inbox.filter(x => x.status === 'new').map(x => ({ id: x.id, type: x.type, ...(x.text ? { text: x.text } : {}), at: x.at }));
+// Muse（エージェント）が よぶ 入り口：けっかを 書きもどす。{ ok: true, name? } か { ok: false, reason }
+function finishRequest(id, result) {
+  const x = S.space.inbox.find(r => r.id === id); if (!x) return { ok: false, reason: 'その たのみは ないよ' };
+  if (x.status !== 'new') return { ok: false, reason: 'もう おわっているよ' };
+  const r = result || {};
+  if (r.ok) { if (x.type === 'furniture' && !(typeof r.name === 'string' && S.custom.some(c => c.name === r.name))) return { ok: false, reason: 'さきに receiveFurniture で 家具を とどけてね' }; x.status = 'done'; if (r.name) x.name = r.name; }
+  else { x.status = 'failed'; x.reason = String(r.reason || 'できなかった').slice(0, 60); }
+  inboxDirty = true; save(); return { ok: true };
+}
+const reqLabel = x => x.type === 'update' ? 'さいしんに して' : `家具「${x.text}」`;
+const reqState = x => x.status === 'new' ? 'まち' : x.status === 'done' ? 'できた' : `できなかった（${x.reason}）`;
+const reqList = (type, n = 3) => { const L = S.space.inbox.filter(x => !type || x.type === type).slice(-n).reverse(); return L.length ? `<div class="t12" id="reqList" style="display:flex;flex-direction:column;gap:2px">${L.map(x => `<div class="row nw" style="justify-content:space-between;gap:6px;min-width:0"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(reqLabel(x))}</span><span class="${x.status === 'new' ? 'sub' : ''}" style="flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis">${esc(reqState(x))}</span></div>`).join('')}</div>` : ''; };
+// けっかが もどったら 01 で 1つずつ しらせる（ほかの 画面の ときは まつ）
+function inboxTick() {
+  if (!inboxDirty || ui.mode !== 'view') return;
+  const x = S.space.inbox.find(r => r.status !== 'new' && !r.seen); if (!x) { inboxDirty = false; return; }
+  x.seen = true; save();
+  const t = x.type === 'furniture' ? (x.status === 'done' ? `たのんだ 家具が とどいた！「${x.name ? shortLabel(x.name) : x.text}」は もようがえの オーダーに あるよ` : `たのんだ 家具「${x.text}」は できなかった：${x.reason}`)
+    : (x.status === 'done' ? 'Muse が スペースを さいしんに したよ' : `さいしんに できなかった：${x.reason}`);
+  say(t); return t;
 }
 function showSetup() {
   ui.mode = 'setup';
@@ -1466,13 +1532,17 @@ function loadRooms() { // 見ていない へやも、ない 家具は parked �
     r.room = r.room || { ...START.room }; fixLook(r.room, isYard(i));
   });
 }
+// へやの ならび：S.roomOrder は へやの ばんごう（S.rooms の 何ばんめ）を 左から ならべた もの。バーと スライドの 向きは この ならび
+function ensureOrder() { const n = S.rooms.length, o = Array.isArray(S.roomOrder) ? S.roomOrder.filter((v, k, a) => Number.isInteger(v) && v >= 0 && v < n && a.indexOf(v) === k) : []; for (let i = 0; i < n; i++) if (!o.includes(i)) o.push(i); S.roomOrder = o; }
+const posOf = i => S.roomOrder.indexOf(i);
+function moveRoom(i, d) { const o = S.roomOrder, k = o.indexOf(i), j = k + d; if (k < 0 || j < 0 || j >= o.length) return false; [o[k], o[j]] = [o[j], o[k]]; save(); roomBtn(); return true; }
 const indoor = () => (S.rooms || []).filter(r => r.kind !== 'yard').length;
 function openRooms() { // なつき Lv.2 で となりの へやを 右に たす（あれば なにも しない）
   if (!Array.isArray(S.rooms) || indoor() >= ((CMD.rooms && CMD.rooms.max) || 2)) return false;
   const doors = START.furniture.filter(f => M[f.name] && (M[f.name].window || M[f.name].door)).map((f, i) => ({ id: 'r2_' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' }));
   S.rooms.push({ name: 'となりの へや', room: { ...START.room, palette: S.room.palette ?? null, tint: false }, furniture: doors, drops: [], treats: [] });
   if (Array.isArray(R().seen)) R().seen.push(...doors.map(f => f.id));
-  save(); return true;
+  ensureOrder(); save(); return true;
 }
 function frontTile(f) { const w = M[f.name].foot[0], L = f.dir === 'left', c = clamp(Math.floor((L ? f.b : f.a) + w / 2), 0, 7); return L ? [0, c] : [c, 0]; }
 function entryTile() { const door = S.furniture.find(f => M[f.name].door), bl = blockedSet(); let t = door ? frontTile(door) : [4, 7]; if (bl.has(t[0] + ',' + t[1])) { const p = bfs(t, (a, b) => !bl.has(a + ',' + b), true); if (p) t = p[p.length - 1]; } return t; }
@@ -1483,7 +1553,7 @@ function goRoom(i, quick) {
   if (!S.rooms[i] || i === S.here || sliding || ui.mode !== 'view') return false;
   if (gst) endVisit();
   bird = null;
-  const from = S.here, plan = here() ? followPlan(i) : null, dir = Math.sign(i - S.here);
+  const from = S.here, plan = here() ? followPlan(i) : null, dir = Math.sign(posOf(i) - posOf(S.here));
   const old = quick ? null : stage.cloneNode(true);
   syncRoom(); S.here = i; const r = S.rooms[i]; S.room = r.room; S.furniture = r.furniture; S.drops = r.drops || (r.drops = []); S.treats = r.treats || (r.treats = []);
   ui.mode = 'view'; tintMemo.k = null;
@@ -1618,7 +1688,7 @@ function wanderOff() {
 }
 // この へやに ない もの（ねる・たべる）が ほかの へやに あれば、ドアから そっちへ いく（そとからは へやへ）
 function goOtherRoom(kind) {
-  const near = S.rooms.map((r, j) => j).filter(j => j !== S.here && roomOf(j).furniture.some(f => usesFor(f, kind))).sort((p, q) => Math.abs(p - S.here) - Math.abs(q - S.here));
+  const near = S.rooms.map((r, j) => j).filter(j => j !== S.here && roomOf(j).furniture.some(f => usesFor(f, kind))).sort((p, q) => Math.abs(posOf(p) - posOf(S.here)) - Math.abs(posOf(q) - posOf(S.here)));
   const i = near.length ? near[0] : -1; if (i < 0) return false;
   const where = roomName(i);
   return leaveTo(i, () => {
@@ -1633,13 +1703,13 @@ let rbar = null;
 function roomBtn() {
   if (!rbar) { rbar = document.createElement('div'); rbar.className = 'roombar'; rbar.setAttribute('role', 'tablist'); box.appendChild(rbar); }
   const can = ui.mode === 'view'; rbar.style.display = can ? '' : 'none'; if (!can) return; // コマンドを えらんで いる あいだ（メニュー）は 出さない
-  const at_ = R().roomNo ?? S.here, key = JSON.stringify([S.here, at_, nm(), S.rooms.map((r, i) => roomName(i))]);
+  const at_ = R().roomNo ?? S.here, key = JSON.stringify([S.here, at_, nm(), S.roomOrder, S.rooms.map((r, i) => roomName(i))]);
   if (rbar.dataset.k === key) return; rbar.dataset.k = key;
-  rbar.innerHTML = S.rooms.map((r, i) => { const cur = i === S.here, res_ = at_ === i;
-    return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}${cur ? '・なまえを かえる' : ''}">${res_ ? ic(cur ? 'icon_paw_light' : 'icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span>${cur ? ic('icon_pen', 'xs') : ''}</button>`; }).join('');
+  rbar.innerHTML = S.roomOrder.map(i => { const cur = i === S.here, res_ = at_ === i;
+    return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}">${res_ ? ic(cur ? 'icon_paw_light' : 'icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span></button>`; }).join('');
 }
-function openRename() {
-  const i = S.here;
+function openRename(i = S.here) {
+  renameIdx = i;
   openOv(`<div class="win" id="renameWin" style="display:flex;flex-direction:column;gap:6px">
     <div class="row t16 nw" style="gap:6px">${ic('icon_pen', 's')}へやの なまえ<span class="t12 sub">（${ROOM_NAME_MAX}もじ まで）</span></div>
     <div class="row" style="gap:6px"><input id="roomIn" class="input" maxlength="${ROOM_NAME_MAX}" value="${esc(roomName(i))}" enterkeyhint="done" style="flex:1;min-width:0">
@@ -1653,11 +1723,13 @@ function kbFit() {
   ov.style.paddingTop = vv ? `${Math.max(8, vv.offsetTop + 8)}px` : '';
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
+let renameIdx = 0;
 function renameRoom() {
-  const inp = $('#roomIn'), i = S.here; if (!inp) return;
-  const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, ROOM_NAME_MAX); closeOv();
-  if (!v || v === roomName(i)) return;
-  S.rooms[i].name = v; save(); say(`この へやの なまえを「${v}」に した。`); roomBtn();
+  const inp = $('#roomIn'), i = renameIdx; if (!inp || !S.rooms[i]) return;
+  const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, ROOM_NAME_MAX), old = roomName(i);
+  if (v && v !== old) { S.rooms[i].name = v; save(); roomBtn(); }
+  openSettings(); // なまえは「せってい」から かえる ので、おわったら「せってい」に もどる
+  if (v && v !== old) { const m = document.getElementById('roomMsg'); if (m) m.textContent = `「${old}」を「${v}」に した`; }
 }
 
 // ---------- 家具で あそぶ（manifest の fun → character.json の fun）・はちうえ ----------
@@ -1930,7 +2002,7 @@ function openDebug() {
     <div class="t12 sub">じかんたい</div>${dbgChips('band', [['auto', 'じどう'], ...BANDS.map(b => [b, b])], bandOverride || 'auto')}
     <div class="t12 sub">つき（きせつの かざり・てんきの でやすさ）</div>${dbgChips('month', [['auto', 'じどう'], ...Array.from({ length: 12 }, (_, i) => [i + 1, i + 1 + 'がつ'])], monthOverride || 'auto')}
     <div class="t12 sub">いる ばしょ</div>${dbgChips('room', S.rooms.map((r, i) => [i, roomName(i)]), S.here)}`;
-  else if (dbgTab === 'event') body = [['open-room', 'となりの へやを ひらく'], ['guest', 'おきゃくさんを よぶ'], ['drop', 'コインを おとす'], ['newday', 'つぎの 日に する（おこづかい・おやつ・おきゃくさん）'], ['away30', 'るす 30ぷんで ひらきなおす'], ['away480', 'るす 8じかんで ひらきなおす'], ['wake', 'おこす'], ['sleep', 'ねかせる'], ['reset', S.dbgReset && now() - S.dbgReset < 5000 ? 'もう いちど おすと ぜんぶ けす' : 'データを ぜんぶ けす']]
+  else if (dbgTab === 'event') body = [['open-room', 'となりの へやを ひらく'], ['guest', 'おきゃくさんを よぶ'], ['drop', 'コインを おとす'], ['newday', 'つぎの 日に する（おこづかい・おやつ・おきゃくさん）'], ['muse', 'Muse の かわりに たのみに こたえる'], ['away30', 'るす 30ぷんで ひらきなおす'], ['away480', 'るす 8じかんで ひらきなおす'], ['wake', 'おこす'], ['sleep', 'ねかせる'], ['reset', S.dbgReset && now() - S.dbgReset < 5000 ? 'もう いちど おすと ぜんぶ けす' : 'データを ぜんぶ けす']]
     .map(([k, l]) => `<button class="win btn${k === 'reset' ? ' hot' : ''}" data-act="dbg-do" data-k="${k}" style="min-height:40px"><span class="t12">${esc(l)}</span></button>`).join('');
   else body = `<div class="t12 sub">data/commands.json の 数を この ブラウザだけで かえる（ほぞんの データとは べつ）</div>${TUNES.map(([p, l, st]) => dbgNum('t:' + p, l, pathGet(CMD, p), st)).join('')}
     <div class="t12 sub">ねだん</div>${priceTunes().map(([p, l]) => dbgNum('t:' + p, l, pathGet(CMD, p), 5)).join('')}
@@ -1949,6 +2021,7 @@ function dbgApply(k, v) {
 }
 function dbgDo(k) {
   if (k === 'open-room') { if (!openRooms()) toast('もう ひらいているよ'); else toast('となりの へやを ひらいた'); }
+  else if (k === 'muse') { const q = readInbox()[0]; if (!q) toast('まだの たのみは ないよ'); else if (q.type === 'update') finishRequest(q.id, { ok: false, reason: 'しさくばんは つくりなおせない' }); else { const smp = ((SAMPLES && SAMPLES.samples) || []).find(r => !S.custom.some(c => c.name === r.name)), got = smp ? receiveFurniture(smp) : { ok: false, reason: 'しさくばんの みほんが もう ない' }; finishRequest(q.id, got.ok ? { ok: true, name: got.name } : { ok: false, reason: got.reason }); } closeOv(); return; }
   else if (k === 'guest') { S.visitsToday = { date: dayKey(), ids: [] }; closeOv(); return takeCard(sampleCard()); }
   else if (k === 'drop') { W().lastDrop = now() - CMD.coins.drop.every_min * 60000 * 3; dropCoins(); }
   else if (k === 'newday') { W().dailyDate = ''; W().photoDate = ''; R().treatsToday = { date: dayKey(), count: 0 }; S.visitsToday = { date: dayKey(), ids: [] }; if (S.diary[dayKey()]) delete S.diary[dayKey()].funN; S.furniture.forEach(f => { if (f.grow) f.grow.last = ''; }); dailyBonus(); }
@@ -1996,8 +2069,9 @@ function start() {
   const hv = location.hash.match(/visit=([\w-]+)/); if (hv && S.setupDone) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => takeCard(hv[1]), 800); }
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
+  window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く 入り口（「8-2」）
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }

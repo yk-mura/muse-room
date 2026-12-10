@@ -124,5 +124,6 @@
  },
  "away": {"note": "るすの あいだ：min ぷん いじょう あいて ひらいたら「おかえり！」で、ねていた じかん・おちている コイン・きょうの てんき・まえの ひの にっきを 見せる", "min": 30},
  "album": {"note": "アルバム：とった しゃしんを 1倍で のこす（保存データとは べつの 場所）。max まいを こえたら ふるい ものから けす", "max": 12},
- "visit": {"note": "あそびに いく：じぶんの 住人の カード（なまえ・いろ・スペースの アドレス）を ともだちに おくる。うけとった へやに stay_min ぷん あそびに きて、かえる ときに おみやげ（gift.treat を ゆかに・コイン gift.coins）を おいていく。1日 per_day にん まで、おなじ こは 1日1かい", "stay_min": 3, "per_day": 3, "gift": {"treat": "treat_niboshi", "coins": 10}}
+ "visit": {"note": "あそびに いく：じぶんの 住人の カード（なまえ・いろ・スペースの アドレス）を ともだちに おくる。うけとった へやに stay_min ぷん あそびに きて、かえる ときに おみやげ（gift.treat を ゆかに・コイン gift.coins）を おいていく。1日 per_day にん まで、おなじ こは 1日1かい", "stay_min": 3, "per_day": 3, "gift": {"treat": "treat_niboshi", "coins": 10}},
+ "inbox": {"note": "伝言板：スペースの「たのむ」ボタンで Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 30, "min_min": 5}}
 }
