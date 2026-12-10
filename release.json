@@ -1,0 +1,10 @@
+{
+ "version": "v1.10.0",
+ "previous": "v1.9.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/e548403e2be928dca987c2a240d717c7959e27c8/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T09:07:56.219Z",
+ "notes": "伝言板：スペースから Muse に 家具や さいしんを たのめる（回数の 上限なし）・見張りの 設定（release.json 5ふん・伝言板 30ぷん ごと）・へやの ならびを せっていで かえられる（バー・スライドの 向きも ならびの とおり）・へやの なまえは せっていで かえる・ひらいた タップで ボタンが おされない",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
