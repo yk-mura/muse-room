@@ -6,6 +6,7 @@
 const HOST = window.MUSE_ROOM || {};
 const ROOT = HOST.root ?? (document.documentElement.dataset.root || ''); // assets/・data/・fonts/ のある場所（reference/ からは ../）
 const UROOT = HOST.userRoot ?? ROOT; // user/manifest.json・user/*.png・user/character.json の ある 場所（スペースの なか）
+const OWN_STORE = !!HOST.storage; // 表示枠の 保存の しくみ。読めない ときは 上書きしない（localStorage が つかえない ときは 保存なしで あそぶ）
 const store = HOST.storage || { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), remove: k => localStorage.removeItem(k) };
 const DEBUG = HOST.debug === true || (HOST.debug === undefined && document.documentElement.dataset.debug === '1');
 // 画面ぜんたいは 画面に あわせて 出す。ひろげる・ちぢめる・ページの スクロールは しない（中に ながい リストが ある まどだけ その中で スクロール）
@@ -29,7 +30,38 @@ const dotsMemo = {}, maskMemo = {}, lightMemo = { k: null }; // あかり用：1
 const now = () => Date.now();
 
 // ---------- loading ----------
+// 起動の かたさ（「0-4」の 9・付録 A）：どれか 1つの 取得が とどこおっても、だまって 止まらない。?test=1 では 時間を みじかく する
+const LOADT = /[?&]test=1\b/.test(location.search) ? { json: 1500, img: 1500, font: 1500, slow: 4000, all: 20000 } : { json: 10000, img: 12000, font: 8000, slow: 20000, all: 60000 };
+const LOAD_TRIES = 2, LOAD_PAR = 16;
 const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+// 1まいを 時間を きって 読む。だめなら もう 1かい。それでも だめなら null（その 絵なしで 開く）
+function loadImgT(src, until = Infinity) {
+  const once = () => new Promise(res => {
+    const i = new Image(), t = setTimeout(() => { i.onload = i.onerror = null; i.src = ''; res(null); }, LOADT.img);
+    i.onload = () => { clearTimeout(t); res(i); }; i.onerror = () => { clearTimeout(t); res(null); }; i.src = src;
+  });
+  return (async () => { for (let k = 0; k < LOAD_TRIES && (k === 0 || Date.now() < until); k++) { const el = await once(); if (el) return el; } return null; })();
+}
+// JSON を 時間を きって 読む。ない（404）ときは すぐ null、とどかない ときは もう 1かい
+async function getJ(p, base = ROOT) {
+  for (let k = 0; k < LOAD_TRIES; k++) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), LOADT.json);
+    try { const r = await fetch(base + p, { signal: ac.signal }); if (r.ok) return await r.json(); if (r.status === 404) return null; } catch (e) { /* とどかない・こわれた JSON：もう 1かい */ } finally { clearTimeout(t); }
+  }
+  return null;
+}
+// いくつかずつ じゅんに ためす（画像 約 300まいを いちどに たのまない）
+async function pool(items, par, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(par, items.length) }, async () => { while (i < items.length) await fn(items[i++]); })); }
+// 起動を つづけられない とき：わけと ボタンを 出す。保存は しない（「7」）
+class LoadErr extends Error { constructor(msg, retry) { super(msg); this.retry = retry; } }
+let booting = true, loadSlow = false;
+function loadFailed(why, label, keepGoing) {
+  if (!booting) return; if (!keepGoing) booting = false;
+  window.__loadError = keepGoing ? null : why; msgT.textContent = why;
+  panel.innerHTML = `<div class="win"><button class="btn win" id="loadRetry" type="button">${esc(label)}</button></div>`;
+  $('#loadRetry').addEventListener('click', () => location.reload());
+  if (!keepGoing && HOST.onLoadError) try { HOST.onLoadError(why); } catch (e) { /* 表示枠の しらせは なくても よい */ }
+}
 function maskOf(el, w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   x.imageSmoothingEnabled = false; x.drawImage(el, 0, 0, w, h);
@@ -59,8 +91,12 @@ function wandFallback() { // MUSE.md 4-1: if toy_wand can't be read, draw a stic
   return c.toDataURL();
 }
 async function boot() {
-  const getJ = (p, base = ROOT) => fetch(base + p).then(r => r.ok ? r.json() : null).catch(() => null); // palette・themes・custom_samples は なくても うごく
-  [M, CMD, CH, START, PAL, THEMES, SAMPLES, SEA] = await Promise.all(['assets/manifest.json', 'data/commands.json', 'data/character_sample.json', 'data/start_room.json', 'data/palette.json', 'data/themes.json', 'data/custom_samples.json', 'data/seasons.json'].map(p => getJ(p)));
+  // 20びょう たっても 開かなければ、わけと「ページを よみなおす」を 出す（よみこみは つづける）
+  const slow = setTimeout(() => { if (booting) { loadSlow = true; loadFailed('よみこみに じかんが かかって いるよ', 'ページを よみなおす', true); } }, LOADT.slow);
+  const FILES = ['assets/manifest.json', 'data/commands.json', 'data/character_sample.json', 'data/start_room.json', 'data/palette.json', 'data/themes.json', 'data/custom_samples.json', 'data/seasons.json'];
+  [M, CMD, CH, START, PAL, THEMES, SAMPLES, SEA] = await Promise.all(FILES.map(p => getJ(p))); // palette・themes・custom_samples・seasons は なくても うごく
+  const miss = [[0, M], [1, CMD], [3, START]].filter(([, v]) => !v).map(([i]) => FILES[i]);
+  if (miss.length) throw new LoadErr(`ひつような ファイルが よめなかったよ（${miss.join('・')}）`);
   OFFICIAL = new Set(Object.keys(M)); if (DEBUG) loadTune();
   VER = await getJ('data/version.json'); // 公開用では いまの 版（スペースは これを 保存データの space.dataVersion に する）
   // ユーザーが ふやした 家具（user/manifest.json と user/<なまえ>.png）。公式の manifest には まぜて 読むだけで、書きかえない。おなじ なまえは 公式が かつ
@@ -68,16 +104,29 @@ async function boot() {
   const UM = await getJ('user/manifest.json', UROOT), UC = HOST.character || await getJ('user/character.json', UROOT);
   if (UM) for (const [n, m] of Object.entries(UM)) if (!M[n] && m && ['furniture', 'wall', 'wallpaper', 'flooring', 'wear', 'character'].includes(m.kind)) M[n] = { ...m, user: true };
   if (UC && UC.poses && UC.poses.idle && M[UC.poses.idle]) CH = UC;
-  await Promise.all(Object.keys(M).map(async n => {
-    const m = M[n], el = await loadImg(m.user ? UROOT + 'user/' + n + '.png' : ROOT + 'assets/' + n + '.png');
+  if (!CH) throw new LoadErr(`ひつような ファイルが よめなかったよ（${FILES[2]}）`);
+  // 画像：16まいずつ。1まいごとに 時間を きって、とどかない 絵は なしで 開く（当たり判定・写真は 絵の ない ものを とばす）
+  const names = Object.keys(M), failed = []; let done = 0;
+  const progress = () => { if (!loadSlow) msgT.textContent = `よみこみちゅう… ${done}/${names.length}`; if (HOST.onProgress) try { HOST.onProgress(done, names.length); } catch (e) { /* なくても よい */ } };
+  window.__load = { total: names.length, failed };
+  progress();
+  // フォントは 画像と いっしょに 読みはじめる（画像の あとに まつのは LOADT.font まで。とどかなければ sans-serif の まま 開く。「0-4」の 4）
+  const font = new FontFace('Dot', `url(${ROOT}fonts/DotGothic16-Regular.ttf)`); document.fonts.add(font); const fontP = font.load().then(() => { if (!booting) fitAll(); }).catch(() => {}); // まちきれずに 開いた あとで とどいたら、文字の 大きさを あわせなおす
+  const until = Date.now() + LOADT.all; // 画像ぜんぶの しめきり：すぎたら のこりは まず 1かいだけ、さらに すぎたら たのまない
+  await pool(names, LOAD_PAR, async n => {
+    const m = M[n], el = Date.now() > until + LOADT.img ? null : await loadImgT(m.user ? UROOT + 'user/' + n + '.png' : ROOT + 'assets/' + n + '.png', until);
+    if (!el) failed.push(n);
     IM[n] = { el, w: m.w, h: m.h, src: el ? el.src : '', mask: el ? maskOf(el, m.w, m.h) : null };
-  }));
-  if (!IM.toy_wand.el) { const s = wandFallback(); const el = await loadImg(s); IM.toy_wand = { el, w: 36, h: 36, src: s, mask: maskOf(el, 36, 36) }; }
-  const font = new FontFace('Dot', `url(${ROOT}fonts/DotGothic16-Regular.ttf)`); document.fonts.add(font); await font.load().catch(() => {});
+    done++; progress();
+  });
+  if (failed.length > names.length / 2) throw new LoadErr(`絵が とどかなかったよ（${failed.length}/${names.length}）。つうしんを たしかめてね`);
+  if (!IM.toy_wand || !IM.toy_wand.el) { const s = wandFallback(); const el = await loadImg(s); IM.toy_wand = { el, w: 36, h: 36, src: s, mask: maskOf(el, 36, 36) }; }
+  await Promise.race([fontP, new Promise(r => setTimeout(r, LOADT.font))]);
   load();
+  clearTimeout(slow); panel.innerHTML = '';
   // スペース（MUSE_ROOM が ある）：本体の 版を 保存データに かく（せっていの「バージョン」・アップデートの くらべに つかう）
   if (window.MUSE_ROOM && VER && VER.version && S.space.dataVersion !== VER.version) { S.space.dataVersion = VER.version; S.space.builtFrom = 'engine'; S.space.baseUrl = ROOT; save(); }
-  start();
+  start(); booting = false; window.__loadError = null; // start() が とちゅうで エラーに なっても、わけと ボタンを 出せる ように さいごに おろす
 }
 
 // ---------- save ----------
@@ -98,11 +147,17 @@ function fresh() {
   };
 }
 function load() {
-  try { const id = store.get(KEY_CUR); const raw = id && store.get(`muse-room/${id}/v1`); if (raw) S = JSON.parse(raw); } catch (e) { S = null; }
+  // 保存データが 読めない（storage が エラー）ときは、あたらしい へやを 作らない。作ると muse-room/current を 上書きして もとの へやに もどれなく なる（「7」）
+  let id = null, raw = null;
+  try { id = store.get(KEY_CUR); raw = id ? store.get(`muse-room/${id}/v1`) : null; } catch (e) { if (OWN_STORE) throw new LoadErr('ほぞんデータが よめなかったよ。へやは そのまま のこって いるよ', true); id = raw = null; }
+  if (raw) { try { S = JSON.parse(raw); } catch (e) { S = null; } }
+  if (S && typeof S === 'object' && S.schemaVersion > 1) throw new LoadErr('あたらしい 版の ほぞんデータだよ。スペースを さいしんに してね', false); // 古い 本体で 上書きしない
+  // こわれた データ（JSON で ない・schemaVersion が 1 で ない）は broken-<時刻> に のこしてから はじめる。のこせなければ はじめない（上書きしない）
+  if (raw && !(S && typeof S === 'object' && S.schemaVersion === 1)) { S = null; try { store.set(`muse-room/${id}/broken-${now()}`, raw); } catch (e) { if (OWN_STORE) throw new LoadErr('ほぞんデータが こわれて いて、のこす ことも できなかったよ', true); } }
   let isNew = false; if (!S || S.schemaVersion !== 1) { S = fresh(); isNew = true; }
   // オーダー家具を 読みこむ（きまりに あわない ものと、ない 家具を 置いている ものは すてる）
   if (!Array.isArray(S.custom)) S.custom = [];
-  S.custom = S.custom.filter(r => { const c = checkRecipe(r); if (c.ok && !OFFICIAL.has(c.recipe.name)) { registerCustom(c.recipe); return true; } return false; });
+  S.custom = S.custom.filter(r => { const c = checkRecipe(r); if (c.ok && !OFFICIAL.has(c.recipe.name)) { try { registerCustom(c.recipe); } catch (e) { for (const n of [c.recipe.name, c.recipe.name + '_off']) { delete M[n]; delete IM[n]; } } return true; } return false; }); // 絵に できない 設計図も すてない（その 家具は parked に よける）
   // いまの 家具リストに ない もの（けされた 公式家具・とどかなかった 家具）は すてずに parked に よけておく。もどってきたら へやに もどす
   if (!Array.isArray(S.parked)) S.parked = [];
   S.parked.push(...S.furniture.filter(f => !M[f.name])); S.furniture = S.furniture.filter(f => M[f.name]);
@@ -691,11 +746,28 @@ function placeImg(n, f, extra = {}) { // furniture-like (foot + H)
   const m = M[n], [x, y] = P(f.a, f.b, f.z || 0), foot = extra.foot || m.foot;
   return { n, x: Math.round(x - (foot[1] * 16 + 1)), y: Math.round(y - ((m.kind === 'floor' ? 0 : m.H) + 1)), ...extra }; // ドットの 目に あわせる（はんぱな 位置で 描かない）
 }
+// 部屋の 下の かげ（「6-1」）：へやの 絵の 下の ふちから 地面に おちる かげ（SHADOW ドット）。部屋が 地面に のって 見える。そとは なし
+const SHADOW = 6;
+let shadowMemo = null;
+function roomShadow(n) {
+  if (shadowMemo && shadowMemo.n === n) return shadowMemo.src;
+  const I = IM[n]; if (!I || !I.mask) return null;
+  const W = I.w, H = I.h, c = document.createElement('canvas'); c.width = W; c.height = H + SHADOW; const x = c.getContext('2d'), im = x.createImageData(W, H + SHADOW);
+  const on = (X, Y) => Y >= 0 && Y < H && I.mask[Y * W + X];
+  for (let X = 0; X < W; X++) for (let Y = 0; Y < H + SHADOW; Y++) {
+    if (on(X, Y)) continue;
+    let k = 0; for (let d = 1; d <= SHADOW; d++) if (on(X, Y - d)) { k = d; break; }
+    if (!k || (k > 3 && (X + Y) % 2)) continue; // ふちから 3ドットは こく、その さきは いちまつで うすく
+    im.data[(Y * W + X) * 4 + 3] = k <= 3 ? 64 : 44;
+  }
+  x.putImageData(im, 0, 0); shadowMemo = { n, src: c.toDataURL() }; return shadowMemo.src;
+}
 function build() {
   draws = [];
   const b = band();
   const rm = S.room || START.room;
   add({ key: 'room', n: rm.base && M[rm.base] ? rm.base : 'room_8x8', x: 0, y: 0, k: -1000 });
+  const shd = !isYard() && roomShadow(rm.base && M[rm.base] ? rm.base : 'room_8x8'); if (shd) add({ key: 'shadow', n: 'room_shadow', src: shd, x: 0, y: 0, w: 258, h: 216 + SHADOW, k: -1001 });
   add({ key: 'floor', n: rm.flooring, x: 0, y: 0, k: -999 });
   add({ key: 'walls', n: rm.wallpaper, x: 0, y: 0, k: -998 });
   const lt = lightLayers();
@@ -1630,15 +1702,15 @@ function compose(base) {
     for (let X = 24; X < W - 16; X += 48) { deco(X, 8); deco(X, H - 8); }
     for (let Y = 56; Y < H - 40; Y += 48) { deco(8, Y); deco(W - 8, Y); }
   }
-  for (const st of cam.stamps) { const el = IM[st.n].el, w = el.naturalWidth * 2, h = el.naturalHeight * 2; x.drawImage(el, Math.round(st.x * c.width - w / 2), Math.round(st.y * c.height - h / 2), w, h); }
+  for (const st of cam.stamps) { const el = IM[st.n] && IM[st.n].el; if (!el) continue; const w = el.naturalWidth * 2, h = el.naturalHeight * 2; x.drawImage(el, Math.round(st.x * c.width - w / 2), Math.round(st.y * c.height - h / 2), w, h); }
   return c.toDataURL('image/png');
 }
 async function snapshot(asCanvas) {
   const c = document.createElement('canvas'); c.width = 516; c.height = 432 + 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#F2E0BC'; x.fillRect(0, 0, c.width, c.height);
   for (const d of draws) {
-    if (['grid', 'ghost', 'wand', 'hand'].includes(d.key) || d.key.startsWith('tile') || d.key.startsWith('sp')) continue;
-    const el = els.get(d.key); if (!el || !el.complete) continue;
+    if (['grid', 'ghost', 'wand', 'hand', 'shadow'].includes(d.key) || d.key.startsWith('tile') || d.key.startsWith('sp')) continue;
+    const el = els.get(d.key); if (!el || !el.complete || !el.naturalWidth) continue; // とどかなかった 絵は とばす
     const w = (d.w || M[d.n].w) * 2, h = (d.h || M[d.n].h) * 2;
     x.save(); x.globalAlpha = d.op ?? 1; if (d.blend) x.globalCompositeOperation = d.blend; if (d.flip) { x.translate(d.x * 2 + w, d.y * 2); x.scale(-1, 1); x.drawImage(el, 0, 0, w, h); } else x.drawImage(el, d.x * 2, d.y * 2, w, h); x.restore();
   }
@@ -2381,7 +2453,7 @@ function mgSky(x, h) { // 空：いまの 時間帯と 天気の いろ。くも
   for (let i = 0; i < 3; i++) { const cx = Math.round(((i * 71 + 20 - mg.t * (3 + i)) % (MGW + 40) + MGW + 40) % (MGW + 40)) - 20, cy = 8 + i * 9; x.fillRect(cx, cy, 16, 3); x.fillRect(cx + 3, cy - 2, 8, 2); }
   if (wx && wx.fall) { x.fillStyle = wx.fall === 'snow' ? '#FFFFFF' : 'rgba(255,255,255,.6)'; for (let i = 0; i < 24; i++) { const px = (i * 37) % MGW, py = Math.round((i * 23 + mg.t * (wx.fall === 'snow' ? 12 : 90)) % h); x.fillRect(px, py, 1, wx.fall === 'snow' ? 1 : 3); } }
 }
-const drawImg = (x, n, px, py, flip, src) => { const m = M[n], I = imgOf(src || srcOf(n)); if (!I.complete) return; if (flip) { x.save(); x.translate(Math.round(px) + m.w, Math.round(py)); x.scale(-1, 1); x.drawImage(I, 0, 0, m.w, m.h); x.restore(); } else x.drawImage(I, Math.round(px), Math.round(py), m.w, m.h); };
+const drawImg = (x, n, px, py, flip, src) => { const m = M[n], I = imgOf(src || srcOf(n)); if (!I.complete || !I.naturalWidth) return; if (flip) { x.save(); x.translate(Math.round(px) + m.w, Math.round(py)); x.scale(-1, 1); x.drawImage(I, 0, 0, m.w, m.h); x.restore(); } else x.drawImage(I, Math.round(px), Math.round(py), m.w, m.h); };
 function mgHud(h) { const el = $('#mgHud'); if (el && el.innerHTML !== h) el.innerHTML = h; }
 // コインが もらえる ミニゲームの かいすう（さんぽ・つり あわせて 1日 outing.coin_plays かい）
 const mgDay = () => S.mgDay && S.mgDay.date === dayKey() ? S.mgDay : (S.mgDay = { date: dayKey(), n: 0 });
@@ -2569,7 +2641,7 @@ let bgKey = '';
 const BG_KEY = { あさ: 'asa', ひる: 'hiru', ゆうがた: 'yugata', よる: 'yoru' };
 const SCENE_Y = 84; // けしきの 下の はし（部屋の 絵の y ドット）。かべの 上の すみに 山と おかが 見える 高さ。その 下は けしきの いちばん下の いろで ぬる
 const groundMemo = {};
-function groundOf(n) { if (groundMemo[n]) return groundMemo[n]; const el = IM[n].el, c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight; const x = c.getContext('2d'); x.drawImage(el, 0, 0); const d = x.getImageData(1, c.height - 1, 1, 1).data; return (groundMemo[n] = `rgb(${d[0]},${d[1]},${d[2]})`); }
+function groundOf(n) { if (groundMemo[n]) return groundMemo[n]; const el = IM[n] && IM[n].el; if (!el) return '#7DB45A'; const c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight; const x = c.getContext('2d'); x.drawImage(el, 0, 0); const d = x.getImageData(1, c.height - 1, 1, 1).data; return (groundMemo[n] = `rgb(${d[0]},${d[1]},${d[2]})`); }
 const sceneEl = document.createElement('div'); sceneEl.id = 'scene'; box.prepend(sceneEl);
 // いまの けしき（skyBg と 窓の ガラスで おなじ ものを つかう）
 function sceneNow() {
@@ -2654,7 +2726,7 @@ function start() {
   window.checkPoses = checkPoses; // Muse が ポーズの 実測を 見る 入り口（「1-4」）
   window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く 入り口（「8-2」）
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, greet, seasonSpot, lightsOut, lightsBack, curRoom, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, liftSel, blockedSet, poseImg, checkPoses, poseRange, resetPoseCheck: () => { poseMemo = null; }, stepPose, gatherCoins, holdCoins, takeCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, glintOf, glassSrc, sceneNow, sceneAt, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, askLinkCard, friendBlock, friendUnblock, isBlocked, inEvery, parseCard, goalDone, renderGoals, perfEff, mgCapped, offShort, thumbSize, openStatus, openAlbum, delAlbum, toast, gst: () => gst, endVisit, addFriend, openFriends, friendCall, playGuest, startErrand, errandBack, outNow, mg, wk, fs, mgOpen, mgTap, mgQuit, walkJump, catalogItems, renderDress, dr, skyBg, openOrder, openSettings, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; store.set(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, greet, seasonSpot, lightsOut, lightsBack, curRoom, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, hitF: (x, y) => { const [X, Y] = toDots({ clientX: x, clientY: y }), h = hitTest(X, Y, 'f'); return h ? h.ref.name : null; }, save, renderTop, liftSel, blockedSet, poseImg, checkPoses, poseRange, resetPoseCheck: () => { poseMemo = null; }, stepPose, gatherCoins, holdCoins, takeCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, glintOf, glassSrc, sceneNow, sceneAt, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, askLinkCard, friendBlock, friendUnblock, isBlocked, inEvery, parseCard, goalDone, renderGoals, perfEff, mgCapped, offShort, thumbSize, openStatus, openAlbum, delAlbum, toast, gst: () => gst, endVisit, addFriend, openFriends, friendCall, playGuest, startErrand, errandBack, outNow, mg, wk, fs, mgOpen, mgTap, mgQuit, walkJump, catalogItems, renderDress, dr, skyBg, openOrder, openSettings, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; store.set(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
-boot();
+boot().catch(e => { if (!(e instanceof LoadErr)) console.error(e); loadFailed(e instanceof LoadErr ? e.message : "よみこみの とちゅうで とまったよ", e instanceof LoadErr && e.retry ? "もういちど よみこむ" : "ページを よみなおす"); });
 }
