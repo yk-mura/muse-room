@@ -1,0 +1,10 @@
+{
+ "version": "v1.8.0",
+ "previous": "v1.7.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/f66735740aae7b11c67f39bd7e86853119ed5fa4/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T03:31:03.215Z",
+ "notes": "へやの ボタンを ぜんぶ ならべた（いまの へやと アバターの いる へやが わかる・いまの へやを おすと なまえを かえられる）・コマンドは ごはん・あそぶ・しゃしん／きせかえ・もようがえ・せってい・せっていで おと・BGM・へやの ID・バージョン・アップデート",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
