@@ -594,8 +594,9 @@ function paint() {
   stage.style.filter = `brightness(${brightness()})`;
 }
 let scale = 1;
+const RBAR_H = 42; // へやの バー（34px＋上下 4px）。部屋の 絵は いつも この ぶんを あけて 上に おさめる（バーに かからない）
 function fit() {
-  const w = box.clientWidth, h = box.clientHeight; scale = Math.min(w / 258, h / 216);
+  const w = box.clientWidth, h = Math.max(60, box.clientHeight - RBAR_H); scale = Math.min(w / 258, h / 216);
   stage.style.transform = `translate(${(w - 258 * scale) / 2}px,${(h - 216 * scale) / 2}px) scale(${scale})`;
 }
 new ResizeObserver(fit).observe(box);
@@ -1078,8 +1079,8 @@ function renderCatalog() {
     : catalogItems().filter(n => ed.tab === 'all' || (ed.tab === 'own' ? own.has(n) : ed.tab === 'wall' ? M[n].kind === 'wall' : M[n].kind === 'furniture'));
   const pages = Math.max(1, Math.ceil(all.length / 8)); ed.page = clamp(ed.page, 0, pages - 1);
   const tabs = [['all', 'すべて'], ['own', (CH.words && CH.words.own_tab) || 'じぶんよう'], ['furn', 'かぐ'], ['wall', 'かべ'], ['room', 'へや'], ['order', 'オーダー']];
-  panel.innerHTML = `<div class="win" style="padding:8px 10px">
-    <div class="row" style="justify-content:space-between;gap:6px"><div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ed.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+  panel.innerHTML = `<div class="win edp" style="padding:8px 10px">
+    <div class="row" style="justify-content:space-between;gap:6px;flex:none"><div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ed.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="pager" style="margin:0;gap:4px"><button data-act="pg" data-d="-1" aria-label="まえ" ${ed.page ? '' : 'disabled'}>◀</button><button data-act="pg" data-d="1" aria-label="つぎ" ${ed.page < pages - 1 ? '' : 'disabled'}>▶</button></div></div>
     <div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(slotHtml).join('')}</div>
     <button class="win btn" data-act="edit-done" style="width:100%"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`;
@@ -1191,7 +1192,7 @@ function deleteSel() { const f = ed.sel; if (!f) return; S.furniture = S.furnitu
 
 // ---------- overlays: 04 status, 05 setup, camera ----------
 function openOv(html, cls = '') { ov.className = 'on ' + cls; ov.innerHTML = html; }
-function closeOv() { ov.className = ''; ov.innerHTML = ''; if (ui.mode === 'camera') { ui.mode = 'view'; render(); } }
+function closeOv() { ov.className = ''; ov.innerHTML = ''; ov.style.paddingTop = ''; if (ui.mode === 'camera') { ui.mode = 'view'; render(); } }
 const STW = 128; // 04 の ゲージの はば（なつき Lv. の 文字が 入るように 5本 そろえる）
 function openStatus() {
   const n = R().needs, a = R().affection, v = (CH.variants || []).find(x => x.id === R().variant);
@@ -1467,7 +1468,7 @@ function enterAt() { const t = entryTile(); Object.assign(res, { a: t[0] + .5, b
 // へやを かえる：となりの ばんごうへ。右へ いくと 画面が 左へ スライドする
 let sliding = false;
 function goRoom(i, quick) {
-  if (!S.rooms[i] || i === S.here || sliding || !['view', 'menu'].includes(ui.mode)) return false;
+  if (!S.rooms[i] || i === S.here || sliding || ui.mode !== 'view') return false;
   if (gst) endVisit();
   const follow = here() && !R().sleeping && res.pose !== 'sleep', dir = Math.sign(i - S.here);
   const old = quick ? null : stage.cloneNode(true);
@@ -1481,14 +1482,15 @@ function goRoom(i, quick) {
   if (old) slide(old, dir);
   return true;
 }
-function slide(old, dir) {
-  const W_ = box.clientWidth, ms = 320, ease = 'cubic-bezier(.4,0,.2,1)';
+function slide(old, dir) { // MUSE.md「5-7」の スライドの つくりかた と おなじ
+  const W_ = box.clientWidth, opt = { duration: 320, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' };
   old.removeAttribute('id'); old.classList.add('oldstage'); old.style.pointerEvents = 'none'; box.insertBefore(old, stage);
   sliding = true;
   if (!old.animate) { old.remove(); sliding = false; return; }
-  old.animate([{ translate: '0 0' }, { translate: `${-dir * W_}px 0` }], { duration: ms, easing: ease, fill: 'forwards' });
-  const a = stage.animate([{ translate: `${dir * W_}px 0` }, { translate: '0 0' }], { duration: ms, easing: ease });
-  a.onfinish = a.oncancel = () => { old.remove(); sliding = false; };
+  // stage の 拡大は transform なので、スライドは translate で うごかす
+  const a = old.animate([{ translate: '0 0' }, { translate: `${-dir * W_}px 0` }], opt);
+  const b = stage.animate([{ translate: `${dir * W_}px 0` }, { translate: '0 0' }], opt);
+  Promise.all([a.finished, b.finished]).finally(() => { old.remove(); b.cancel(); sliding = false; });
 }
 // 住人が いない へや を 見ている あいだ：ねていれば ねつづけ、おきたら こっちへ くる
 function absentThink() {
@@ -1517,20 +1519,27 @@ const ROOM_NAME_MAX = 8;
 let rbar = null;
 function roomBtn() {
   if (!rbar) { rbar = document.createElement('div'); rbar.className = 'roombar'; rbar.setAttribute('role', 'tablist'); box.appendChild(rbar); }
-  const can = ['view', 'menu'].includes(ui.mode); rbar.style.display = can ? '' : 'none'; if (!can) return;
+  const can = ui.mode === 'view'; rbar.style.display = can ? '' : 'none'; if (!can) return; // コマンドを えらんで いる あいだ（メニュー）は 出さない
   const at_ = R().roomNo ?? S.here, key = JSON.stringify([S.here, at_, nm(), S.rooms.map((r, i) => roomName(i))]);
   if (rbar.dataset.k === key) return; rbar.dataset.k = key;
   rbar.innerHTML = S.rooms.map((r, i) => { const cur = i === S.here, res_ = at_ === i;
-    return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}${cur ? '・なまえを かえる' : ''}">${res_ ? ic('icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span>${cur ? ic('icon_pen', 'xs') : ''}</button>`; }).join('');
+    return `<button class="win roomsw t12 nw${cur ? ' cur' : ''}" role="tab" data-act="room-go" data-i="${i}" aria-selected="${cur}" aria-label="${esc(roomName(i))}${res_ ? `（${esc(nm())}が いる）` : ''}${cur ? '・なまえを かえる' : ''}">${res_ ? ic(cur ? 'icon_paw_light' : 'icon_paw', 'xs paw') : ''}<span class="rn">${esc(roomName(i))}</span>${cur ? ic('icon_pen', 'xs') : ''}</button>`; }).join('');
 }
 function openRename() {
   const i = S.here;
-  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:10px">
-    <div class="row t16 nw" style="gap:6px">${ic('icon_pen', 's')}へやの なまえ</div>
-    <label><span class="t12 sub">${ROOM_NAME_MAX}もじ まで</span><input id="roomIn" class="input" maxlength="${ROOM_NAME_MAX}" value="${esc(roomName(i))}"></label>
-    <button class="win hot btn" data-act="room-name"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`);
+  openOv(`<div class="win" id="renameWin" style="display:flex;flex-direction:column;gap:6px">
+    <div class="row t16 nw" style="gap:6px">${ic('icon_pen', 's')}へやの なまえ<span class="t12 sub">（${ROOM_NAME_MAX}もじ まで）</span></div>
+    <div class="row" style="gap:6px"><input id="roomIn" class="input" maxlength="${ROOM_NAME_MAX}" value="${esc(roomName(i))}" enterkeyhint="done" style="flex:1;min-width:0">
+      <button class="win hot btn" data-act="room-name" style="width:auto;flex:none;padding:0 12px"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div></div>`, 'kb');
   const inp = $('#roomIn'); inp.focus(); inp.select(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renameRoom(); } });
+  kbFit();
 }
+// キーボードが 出ても かくれない：入力の ウィンドウは 画面の 上に おき、見えている はんい（visualViewport）の 上に あわせる
+function kbFit() {
+  if (!ov.classList.contains('kb')) return; const vv = window.visualViewport;
+  ov.style.paddingTop = vv ? `${Math.max(8, vv.offsetTop + 8)}px` : '';
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', kbFit); visualViewport.addEventListener('scroll', kbFit); }
 function renameRoom() {
   const inp = $('#roomIn'), i = S.here; if (!inp) return;
   const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, ROOM_NAME_MAX); closeOv();
@@ -1841,7 +1850,7 @@ function dbgSet(k, v) {
   if (k === 'wx') __proto.setWeather(v === 'auto' ? null : v);
   else if (k === 'band') { bandOverride = v === 'auto' ? null : v; for (const c in srcCache) delete srcCache[c]; }
   else if (k === 'month') __proto.setMonth(v === 'auto' ? null : +v);
-  else if (k === 'room') { const i = +v; if (i !== S.here) { if (!['view', 'menu'].includes(ui.mode)) endMode(); goRoom(i, true); } }
+  else if (k === 'room') { const i = +v; if (i !== S.here) { if (!['view', 'menu'].includes(ui.mode)) endMode(); ui.mode = 'view'; goRoom(i, true); } }
   renderTop(); openDebug();
 }
 function closeDebug() { closeOv(); render(); }
