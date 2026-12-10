@@ -637,9 +637,8 @@ const gBar = (g, n) => { const v = gVal(g); return `<span class="row nw" style="
 // なつきの ハートは とどいた Lv. の かずだけ（まだの ぶんの わくは 出さない。10こ より おおければ ♥×Lv.）
 const hearts = lv => `<span class="hearts">${lv <= 10 ? '♥'.repeat(lv) : '♥×' + lv}</span>`;
 const hud = () => `<button class="win hudw" data-act="status" aria-label="ステータス"><div class="hud">${CMD.gauges.items.map(g => `<div class="row">${ic(g.icon, 's')}${gBar(g, 6)}</div>`).join('')}
-  <div class="row" style="grid-column:1/-1">${ic(AFF_ICON(), 's')}<span class="row nw" style="gap:4px"><span class="gl">なつき</span>${hearts(R().affection.level)}<span>Lv.${R().affection.level}</span></span></div></div></button>`;
+  <div class="row" style="grid-column:1/-1">${ic(AFF_ICON(), 's')}<span class="row nw" style="gap:4px"><span class="gl">なつき</span>${hearts(R().affection.level)}</span></div></div></button>`;
 const hhmm = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-function topBar(left, right) { top_.innerHTML = `<button class="win nw" data-act="status" aria-label="ステータス" style="flex:1 1 auto;min-width:0">${left}</button>${right}`; fitName(); }
 // 名前が 長いときは 文字を 小さくして ウィンドウに おさめる（11px まで。それでも 入らなければ …）
 // 1行で 12px まで 小さくしても 入らなければ、11px で 2行に する（それでも 入らなければ …）
 function fitText(el, max, min1) {
@@ -647,11 +646,8 @@ function fitText(el, max, min1) {
   while (el.scrollWidth > el.clientWidth && f > min1) el.style.fontSize = (--f) + 'px';
   if (el.scrollWidth > el.clientWidth) { el.style.fontSize = '11px'; el.classList.add('two'); }
 }
-const fitName = () => fitText(document.getElementById('nm'), 16, 12);
-function renderTop() { // the same on every screen: no mode name, no buttons (MUSE.md 4)
-  topBar(`<div class="row t16 nw" style="min-width:0;width:100%">${ic((CH.words && CH.words.icon) || 'icon_paw')}<span class="nw" id="nm" style="flex:1;min-width:0;text-align:left">${esc(nm())}</span></div>`,
-    `<div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw" id="coins">${ic(CMD.coins.icon, 's')}${W().coins}</div></div><div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw">${ic(topIcon(), 's')}${hhmm()}</div></div>`);
-}
+// 上の バー（名前・コイン・時刻）は 出さない。その ぶん 部屋を 上に 大きく 見せる。名前・コインは 04 ステータスで 見る
+function renderTop() { top_.innerHTML = ''; for (const id of ['menuCoins', 'stCoins']) { const e = document.getElementById(id); if (e && e.lastChild && e.lastChild.nodeType === 3 && e.lastChild.textContent !== String(W().coins)) e.lastChild.textContent = W().coins; } }
 const cmd = id => CMD.commands.find(c => c.id === id);
 const shownCmds = () => CMD.commands.filter(c => !c.hidden); // hidden: true の コマンドは いまは 出さない（しくみは のこす）
 // effect は保存する値の増減。ゲージは見せる向きに直す（pet −15 → しあわせ +15）
@@ -663,10 +659,14 @@ const effText = e => effPairs(e).map(([l, v]) => `${l} ${v}`).join('・');
 const effChip = (k, v, low) => { const g = gOf(k); return `<span class="row nw${low ? ' low' : ''}" style="gap:1px">${ic(g ? g.icon : AFF_ICON(), 'xs')}${v}</span>`; };
 const effLines = e => { const ps = Object.entries(e || {}).filter(([k]) => gOf(k) || k === 'affection').map(([k, v]) => { const g = gOf(k); return [k, g && g.invert ? -v : v]; });
   const up = ps.filter(([, v]) => v > 0), dn = ps.filter(([, v]) => v < 0);
-  return fitBox(`<span class="row sub" style="gap:6px;line-height:14px">${up.concat(dn).map(([k, v]) => effChip(k, (v > 0 ? '+' : '−') + Math.abs(v), v < 0)).join('')}</span>`, 12, 10); };
+  // 1行に 2つまで（3つなら 1行目に 2つ・2行目に 1つ）。2行ぶんの たかさは いつも おなじ（マスの ならびが そろう）
+  const all = up.concat(dn), cut = Math.ceil(all.length / 2), rows = all.length > 2 ? [all.slice(0, cut), all.slice(cut)] : [all];
+  return `<span class="eff">${rows.map(r => fitBox(`<span class="row sub" style="gap:6px;line-height:14px">${r.map(([k, v]) => effChip(k, (v > 0 ? '+' : '−') + Math.abs(v), v < 0)).join('')}</span>`, 12, 10)).join('')}</span>`; };
 // 入りきらない 文字：まず 小さく（min まで）。それでも 入らなければ ゆっくり よこに スクロールして ぜんぶ 見せる（fitAll）
 const fitBox = (html, max = 16, min = 12) => `<span class="fit" data-max="${max}" data-min="${min}"><span class="mq">${html}</span></span>`;
 function fitAll(root = document) {
+  // せつめい（text）は 2行まで おりかえす。入らなければ 文字を 小さく（12→10px）
+  for (const el of root.querySelectorAll('.ftx')) { const max = +el.dataset.max || 12, min = +el.dataset.min || 10; let f = max; el.style.fontSize = f + 'px'; while (el.scrollHeight > el.clientHeight + .5 && f > min) el.style.fontSize = (--f) + 'px'; }
   for (const el of root.querySelectorAll('.fit')) {
     const mq = el.firstElementChild; if (!mq) continue; const max = +el.dataset.max || 16, min = +el.dataset.min || 12;
     el.classList.remove('run'); let f = max; el.style.fontSize = f + 'px';
@@ -689,27 +689,31 @@ function renderPanel() {
     const c = cmd(ui.cmd), left = CMD.limits.treat.per_day - R().treatsToday.count;
     const right = c.id === 'feed' ? `<span class="row t12 nw">おやつ あと${left}かい <span class="dots">${[0, 1, 2].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span></span>`
       : ''; // あそぶ は たのしい だけで なく いろいろ かわるので、見出しに ゲージは 出さない
-    panel.innerHTML = `<div class="win"><div class="hd"><span class="row t12 nw">${ic(c.icon, 's')}${esc(c.label)}</span>${right}</div>
+    // コインは 上の バーに ないので、ねだんの ある メニューは 見出しに いまの コインを 出す
+    const coinsHd = c.items.some(it => it.price) ? `<span class="row t12 nw" id="menuCoins" style="gap:2px;margin-left:8px">${ic(CMD.coins.icon, 'xs')}${W().coins}</span>` : '';
+    panel.innerHTML = `<div class="win"><div class="hd"><span class="row t12 nw">${ic(c.icon, 's')}${esc(c.label)}${coinsHd}</span>${right}</div>
       <div class="grid">${c.items.map(it => `<button data-item="${it.id}" class="${itemOff(it) ? 'off' : ''}"><span class="th">${it.icon ? `<img src="${IM[it.icon].src}" style="width:28px;height:28px" alt="">` : `<img src="${IM[it.image].src}" style="width:${M[it.image].w * 1.1}px" alt="">`}</span>
-        <span style="min-width:0"><span class="row t16 nw" style="gap:6px">${fitBox(esc(it.label), 16, 12)}${it.price ? `<span class="row t12 nw sub" style="gap:1px;margin-left:auto;flex:none">${ic(CMD.coins.icon, 'xs')}${it.price}</span>` : ''}</span>${it.effect ? effLines(it.effect) : `<span class="t12 sub" style="display:block;line-height:14px">${fitBox(esc(it.text || ''), 12, 10)}</span>`}</span></button>`).join('')}</div>
+        <span class="nfo"><span class="row t16 nw" style="gap:6px">${fitBox(esc(it.label), 16, 12)}${it.price ? `<span class="row t12 nw sub" style="gap:1px;margin-left:auto;flex:none">${ic(CMD.coins.icon, 'xs')}${it.price}</span>` : ''}</span>${it.effect ? effLines(it.effect) : `<span class="eff ftx t12 sub" data-max="12" data-min="10">${esc(it.text || '')}</span>`}</span></button>`).join('')}</div>
       <div class="back"><button data-act="menu-back">${ic('icon_back', 's')}もどる</button></div></div>`;
   }
   else if (m === 'treat') panel.innerHTML = modePanel('ゆびで おやつを うごかして はなす', 'きいろい マス・キラキラの ところに おける', 'やめる') + hud();
   else if (m === 'pet') panel.innerHTML = modePanel(gBar(gOf('pet'), 8), 'あたま・ほっぺが すき。しっぽは いや') + hud();
   else if (m === 'yarn') panel.innerHTML = modePanel('ゆびで はじいて ころがす', 'かぐに あたると はねかえる') + hud();
   else if (m === 'wand') {
-    if (wd.phase === 'result') panel.innerHTML = `<div class="win"><div class="t16" style="text-align:center">けっか</div>
-      <div class="t16" style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:2px 12px;margin:6px 0">
-       <span>つかまえた</span><span>${wd.catches}かい</span><span>すかっ</span><span>${wd.misses}かい</span>
-       ${effPairs(cmd('play').items.find(i => i.action === 'wand').effect).map(([l, v]) => `<span>${esc(l)}</span><span class="${v[0] === '−' ? 'low' : ''}">${v}</span>`).join('')}<span>${esc(CMD.coins.label)}</span><span>+${wd.catches * CMD.coins.wand_catch}</span></div>
-      <div class="row" style="gap:10px"><button class="win hot btn" data-act="wand-again"><span class="t16 nw">▶ もういっかい</span></button><button class="win btn" data-act="mode-end"><span class="row t16 nw">${ic('icon_close', 's')}おわる</span></button></div></div>`;
+    // けっか：きまった 4行（かず・ふえる・へる・ボタン）。どの 画面でも パネルに おさまる
+    if (wd.phase === 'result') { const e = cmd('play').items.find(i => i.action === 'wand').effect, ps = Object.entries(e).filter(([k]) => gOf(k) || k === 'affection').map(([k, v]) => { const g = gOf(k); return [k, g && g.invert ? -v : v]; });
+      const chip = (n, v) => `<span class="row nw" style="gap:2px">${ic(n, 's')}${v}</span>`, coin = wd.catches * CMD.coins.wand_catch;
+      const up = ps.filter(([, v]) => v > 0).map(([k, v]) => chip(gOf(k) ? gOf(k).icon : AFF_ICON(), '+' + v)).concat(coin ? [chip(CMD.coins.icon, '+' + coin)] : []), dn = ps.filter(([, v]) => v < 0).map(([k, v]) => chip(gOf(k).icon, '−' + Math.abs(v)));
+      panel.innerHTML = `<div class="win wres"><div class="t16 nw" style="text-align:center">つかまえた ${wd.catches}かい・すかっ ${wd.misses}かい</div>
+      <div class="row t16 nw sub" style="justify-content:center;gap:14px">${up.join('')}</div><div class="row t16 nw low" style="justify-content:center;gap:14px">${dn.join('')}</div>
+      <div class="row" style="gap:10px"><button class="win hot btn" data-act="wand-again"><span class="t16 nw">▶ もういっかい</span></button><button class="win btn" data-act="mode-end"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div></div>`; }
     else panel.innerHTML = modePanel(`<span id="wexc">わくわく ${gauge(Math.floor(wd.exc), 5, '#F7B23A')}</span>　つかまえた ${wd.catches}/5`, wandTip()) + hud();
   }
   else if (m === 'edit') renderCatalog();
   else if (m === 'dress') renderDress();
 }
-const modePanel = (t, tip, btn = 'おわる') => `<div class="win" style="flex:none;height:136px;padding:8px 14px"><div class="t16 nw">${t}</div><div class="t12 sub nw" id="mtip" style="margin-top:4px">${tip}</div>
-  <button class="win btn" data-act="mode-end" style="margin-top:8px;min-height:44px"><span class="row t16 nw">${ic('icon_close', 's')}${btn}</span></button></div>`;
+const modePanel = (t, tip, btn = 'かんりょう') => `<div class="win" style="flex:none;height:136px;padding:8px 14px"><div class="t16 nw">${t}</div><div class="t12 sub nw" id="mtip" style="margin-top:4px">${tip}</div>
+  <button class="win btn" data-act="mode-end" style="margin-top:8px;min-height:44px"><span class="row t16 nw">${ic(btn === 'かんりょう' ? 'icon_check' : 'icon_close', 's')}${btn}</span></button></div>`;
 function render() { renderTop(); renderPanel(); }
 new MutationObserver(() => fitAll(panel)).observe(panel, { childList: true, subtree: true }); new ResizeObserver(() => fitAll(panel)).observe(panel); if (document.fonts) document.fonts.ready.then(() => fitAll(panel));
 let toastT;
@@ -876,6 +880,16 @@ function doCall() {
   ui.mode = 'view'; render(); callLog = callLog.filter(t => now() - t < 60000); callLog.push(now());
   const lv = R().affection.level, n = R().needs, name = nm();
   if (callLog.length >= 3) { bubble('bubble_angry', 2); say(`${name}は ぷいっと した。よびすぎ かも。`); return; }
+  // べつの ばしょに いる とき：こえは とどく。ねていれば ねたまま（どこに いるかを いう）。くる ときは ドアから はいってきて よってくる
+  if (!here()) {
+    const where = roomName(R().roomNo);
+    if (R().sleeping || res.pose === 'sleep') { say(`${name}は ${where}で ねている。おきたら くるよ。`); return; }
+    if (n.play >= 70 || lv >= 3) { res.awayUntil = 0; R().roomNo = S.here; R().sleeping = false; enterAt(); res.wait = 0; bubble('bubble_note', 2);
+      goTo((a, b) => b === 7 && a >= 3 && a <= 4 || a === 7 && b >= 3 && b <= 4, () => { res.pose = 'happy'; res.wait = 3; bubble(CH.call_bubble || 'bubble_nya', 2); });
+      say(n.play >= 70 ? `${name}が ${where}から はしってきた！` : `${name}が へんじを して、${where}から きた。`); save(); return; }
+    if (lv === 2) { say(`${where}から「…」と へんじが した。`); return; }
+    say(`${name}は ${where}に いる。きこえて いない みたい。`); return;
+  }
   if (res.pose === 'sleep') { say(`${name}は ねたまま しっぽだけ うごかした。`); return; }
   if (n.play >= 70 || lv >= 3) { bubble('bubble_note', 2); res.wait = 0; goTo((a, b) => b === 7 && a >= 3 && a <= 4 || a === 7 && b >= 3 && b <= 4, () => { res.pose = 'happy'; res.wait = 3; bubble(CH.call_bubble || 'bubble_nya', 2); }); say(n.play >= 70 ? `${name}が はしってきた！` : `${name}が へんじを して、よってきた。`); return; }
   if (lv === 2) { bubble('bubble_dots', 2); say(`${name}は ふりむいて「…」`); return; }
@@ -1066,7 +1080,7 @@ function renderCatalog() {
     <div class="row" style="justify-content:space-between;gap:6px"><div class="tabs" style="margin:0">${tabs.map(([k, l]) => `<button data-act="tab" data-tab="${k}" class="${ed.tab === k ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
       <div class="pager" style="margin:0;gap:4px"><button data-act="pg" data-d="-1" aria-label="まえ" ${ed.page ? '' : 'disabled'}>◀</button><button data-act="pg" data-d="1" aria-label="つぎ" ${ed.page < pages - 1 ? '' : 'disabled'}>▶</button></div></div>
     <div class="cat" style="margin:6px 0">${all.slice(ed.page * 8, ed.page * 8 + 8).map(slotHtml).join('')}</div>
-    <div class="row" style="gap:8px"><button class="win btn" data-act="edit-cancel" style="flex:1"><span class="row t16 nw">${ic('icon_close', 's')}やめる</span></button><button class="win hot btn" data-act="edit-done" style="flex:1.4"><span class="t16 nw">▶ かんりょう</span></button></div></div>`;
+    <button class="win btn" data-act="edit-done" style="width:100%"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`;
 }
 // へやの いろ：アバターの いろ ⇄ もとの いろ（ただ。「やめる」で もどる）
 function setTint(on) { if (!!S.room.tint === on) return; S.room = { ...S.room, tint: on }; tintMemo.k = null; renderCatalog(); say(on ? 'かぐの さしいろを アバターの いろに した。' : 'かぐを もとの いろに もどした。'); }
@@ -1184,7 +1198,7 @@ function openStatus() {
   const face = poseImg('idle');
   openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:auto">
     <div class="row" style="gap:14px"><div style="width:76px;height:60px;background:#F2E0BC;border:2px solid #C9A57A;overflow:hidden;flex:none;position:relative"><img src="${resSrc(face)}" style="position:absolute;left:4px;top:4px;width:68px;height:52px;image-rendering:pixelated" alt=""></div>
-    <div style="min-width:0"><div class="t24 nw" id="stName">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div></div></div>
+    <div style="min-width:0"><div class="t24 nw" id="stName">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div><div class="row t16 nw" id="stCoins" style="gap:4px">${ic(CMD.coins.icon, 's')}${W().coins}</div></div></div>
     <div style="border-top:2px dashed #C9A57A"></div>
     ${CMD.gauges.items.map(bar).join('')}
     <div class="win mood t12" style="padding:8px 12px">${mood}</div>
@@ -1531,7 +1545,7 @@ function renderDress() {
   const on = Object.values(S.wear.on || {});
   panel.innerHTML = `<div class="win" style="padding:8px 10px"><div class="hd"><span class="row t12 nw">${ic('icon_dress', 's')}きせかえ</span><span class="row t12 sub nw">${ic(CMD.coins.icon, 'xs')}${W().coins}・かうと ずっと つかえる</span></div>
    <div class="cat" style="margin:6px 0;grid-template-columns:repeat(5,minmax(0,1fr))">${wearList().map(w => { const n = w.image, own = S.wear.owned.includes(n), u = on.includes(n), m = M[n]; return `<button class="slot${u ? ' used' : ''}" data-act="wear" data-n="${n}">${u ? '<span class="price row nw">つけてる</span>' : own ? '' : `<span class="price row nw">${ic(CMD.coins.icon, 'xs')}${w.price}</span>`}<img src="${srcOf(n)}" style="height:${Math.min(24, m.h * 2)}px;top:${u || !own ? 14 : 8}px" alt=""><div class="nm">${fitBox(esc(m.label), 10, 9)}</div></button>`; }).join('')}</div>
-   <button class="win btn" data-act="dress-end"><span class="row t16 nw">${ic('icon_check', 's')}おわる</span></button></div>`;
+   <button class="win btn" data-act="dress-end"><span class="row t16 nw">${ic('icon_check', 's')}かんりょう</span></button></div>`;
 }
 function wearTap(n) {
   const w = wearList().find(x => x.image === n); if (!w) return; const slot = M[n].slot;
@@ -1811,7 +1825,7 @@ function start() {
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { S: () => S, render, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { S: () => S, render, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }
