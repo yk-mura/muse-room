@@ -1,52 +1,108 @@
 {
- "note": "コマンドとメニュー。effect は保存する値（needs）の増減で、どの項目も「何かが増えるかわりに 何かが減る」か「コインがかかる」ようにする。price はコイン。将来は Muse がアバターに合わせて中身（items）を作る。いまはこの内容で決め打ち。action は スペースが用意する動きの種類で、items はそれを組み合わせるだけにする。",
+ "note": "コマンドとメニュー。effect は保存する値（needs）の増減で、どの項目も「何かが増えるかわりに 何かが減る」か「コインがかかる」ようにする。price はコイン。将来は Muse がアバターに合わせて中身（items）を作る。いまはこの内容で決め打ち。action は スペースが用意する動きの種類で、items はそれを組み合わせるだけにする。コマンドが 5つ いじょう なら 3れつ×2だんに ならべる（アイコンの 下に なまえ）。hidden が true の コマンドは いまは 画面に 出さない（しくみと データは のこす）",
  "commands": [
   {
-   "id": "feed", "label": "ごはん", "icon": "icon_food",
+   "id": "feed",
+   "label": "ごはん",
+   "icon": "icon_food",
    "items": [
-    { "id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "price": 10, "effect": { "hunger": 60, "sleepy": 10 }, "text": "ごはんざらを いっぱいにする" },
-    { "id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "price": 5, "effect": { "affection": 5, "hunger": 5 }, "limit": "treat" },
-    { "id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "price": 8, "effect": { "affection": 3, "hunger": 15 }, "limit": "treat" },
-    { "id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "price": 15, "effect": { "affection": 8 }, "limit": "treat", "favorite": true }
+    {"id": "kibble", "label": "カリカリ", "action": "fill_bowl", "image": "food_bowl_1x1", "price": 10, "effect": {"hunger": 60, "sleepy": 10}, "text": "ごはんざらを いっぱいにする"},
+    {"id": "niboshi", "label": "にぼし", "action": "place_treat", "image": "treat_niboshi", "price": 5, "effect": {"affection": 5, "hunger": 5}, "limit": "treat"},
+    {"id": "sasami", "label": "ささみ", "action": "place_treat", "image": "treat_sasami", "price": 8, "effect": {"affection": 3, "hunger": 15}, "limit": "treat"},
+    {"id": "katsuo", "label": "かつおぶし", "action": "place_treat", "image": "treat_katsuo", "price": 15, "effect": {"affection": 8}, "limit": "treat", "favorite": true}
    ]
   },
   {
-   "id": "play", "label": "あそぶ", "icon": "icon_toy",
+   "id": "play",
+   "label": "あそぶ",
+   "icon": "icon_toy",
    "items": [
-    { "id": "pet", "label": "なでる", "action": "pet", "icon": "icon_hand", "effect": { "pet": -15, "sleepy": 5, "affection": 1 }, "text": "てで なでる" },
-    { "id": "call", "label": "よびかける", "action": "call", "icon": "icon_call", "text": "なまえを よぶ" },
-    { "id": "wand", "label": "ねこじゃらし", "action": "wand", "icon": "icon_toy", "image": "toy_wand", "effect": { "play": -40, "sleepy": 20, "hunger": -10, "affection": 3 }, "tired": 90, "text": "ふって とびかからせる" },
-    { "id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": { "play": -25, "sleepy": 10, "hunger": -5, "affection": 2 }, "tired": 90, "text": "はじいて ころがす" }
+    {"id": "pet", "label": "なでる", "action": "pet", "icon": "icon_hand", "effect": {"pet": -15, "sleepy": 5, "affection": 1}, "text": "てで なでる"},
+    {"id": "call", "label": "よびかける", "action": "call", "icon": "icon_call", "text": "なまえを よぶ"},
+    {"id": "wand", "label": "ねこじゃらし", "action": "wand", "icon": "icon_toy", "image": "toy_wand", "effect": {"play": -40, "sleepy": 20, "hunger": -10, "affection": 3}, "tired": 90, "text": "ふって とびかからせる"},
+    {"id": "yarn", "label": "けいとだま", "action": "yarn", "icon": "icon_yarn", "image": "yarn_ball_1x1", "effect": {"play": -25, "sleepy": 10, "hunger": -5, "affection": 2}, "tired": 90, "text": "はじいて ころがす"}
+   ]
+  },
+  {"id": "dress", "label": "きせかえ", "icon": "icon_dress", "action": "dress"},
+  {
+   "id": "photo",
+   "label": "しゃしん",
+   "icon": "icon_camera",
+   "items": [
+    {"id": "save", "label": "ほぞん", "action": "photo_save", "icon": "icon_save", "text": "とって たんまつに ほぞん"},
+    {"id": "share", "label": "シェア", "action": "photo_share", "icon": "icon_share", "text": "とって シェアする"},
+    {"id": "album", "label": "アルバム", "action": "photo_album", "icon": "icon_album", "text": "とった しゃしんを みる"}
    ]
   },
   {
-   "id": "photo", "label": "しゃしん", "icon": "icon_camera",
+   "id": "visit",
+   "label": "おでかけ",
+   "icon": "icon_visit",
    "items": [
-    { "id": "save", "label": "ほぞん", "action": "photo_save", "icon": "icon_save", "text": "とって たんまつに ほぞん" },
-    { "id": "share", "label": "シェア", "action": "photo_share", "icon": "icon_share", "text": "とって シェアする" }
-   ]
+    {"id": "card", "label": "あそびに いく", "action": "visit_card", "icon": "icon_visit", "text": "カードを ともだちに おくる"},
+    {"id": "receive", "label": "カードを うけとる", "action": "visit_receive", "icon": "icon_share", "text": "ともだちを へやに よぶ"},
+    {"id": "guests", "label": "おきゃくさん", "action": "guestbook", "icon": "icon_diary", "text": "きた こを みる"}
+   ],
+   "hidden": true
   },
-  { "id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit" }
+  {"id": "edit", "label": "もようがえ", "icon": "icon_edit", "action": "edit"}
  ],
  "gauges": {
   "note": "画面に出すゲージ。どれも「いっぱい＝まんぞく」で見せる。保存する値（needs）はそのままで、invert が true のものは 100 − 値 を出す。low 以下になったら赤と「！」。label は4文字まで（01 で1行に入るように）。文言を変えるときはここだけ直す",
   "low": 30,
   "items": [
-   { "need": "hunger", "label": "まんぷく", "icon": "icon_food", "color": "#E8726A", "invert": false },
-   { "need": "sleepy", "label": "げんき", "icon": "icon_moon", "color": "#6A7FC4", "invert": true },
-   { "need": "play", "label": "たのしい", "icon": "icon_yarn", "color": "#F7B23A", "invert": true },
-   { "need": "pet", "label": "しあわせ", "icon": "icon_heart", "color": "#E8726A", "invert": true }
+   {"need": "hunger", "label": "まんぷく", "icon": "icon_food", "color": "#E8726A", "invert": false},
+   {"need": "sleepy", "label": "げんき", "icon": "icon_zzz", "color": "#6A7FC4", "invert": true},
+   {"need": "play", "label": "たのしい", "icon": "icon_note", "color": "#F7B23A", "invert": true},
+   {"need": "pet", "label": "しあわせ", "icon": "icon_star", "color": "#E8726A", "invert": true}
   ]
  },
  "coins": {
-  "note": "コイン。ごはん・おやつ（price）に使う（もようがえは ただ＝furniture.free）。増やす方法は4つ：へやに落ちるコイン（drop）・毎日のおこづかい（daily）・あそぶ（wand_catch・yarn_catch）・しゃしん（photo）",
-  "label": "コイン", "icon": "icon_coin", "start": 100,
-  "drop": { "image": "coin_1x1", "every_min": 60, "amount": 5, "max": 5 },
-  "daily": { "amount": 30, "reset": "04:00" },
+  "note": "コイン。ごはん・おやつ（price）と きせかえ（wear の price。いちど かえば ずっと つかえる）に 使う（もようがえは ただ＝furniture.free）。増やす方法は6つ：へやに落ちるコイン（drop）・毎日のおこづかい（daily）・あそぶ（wand_catch・yarn_catch）・しゃしん（photo）・はなを つむ（plant.pick_coins）・おきゃくさんの おみやげ（visit.gift.coins）",
+  "label": "コイン",
+  "icon": "icon_coin",
+  "start": 100,
+  "drop": {"image": "coin_1x1", "every_min": 60, "amount": 5, "max": 5},
+  "daily": {"amount": 30, "reset": "04:00"},
   "wand_catch": 2,
-  "yarn_catch": 1, "yarn_max": 5,
-  "photo": { "amount": 20, "per_day": 1 },
-  "furniture": { "free": true, "note": "もようがえは ぜんぶ ただ。家具・壁かけ（窓・ドアも）・かべがみ・床・オーダー家具を おく・とりかえる・うごかす・しまう、どれも コインは つかわないし もどらない。コインは ごはん・おやつ（price）だけに つかう" }
+  "yarn_catch": 1,
+  "yarn_max": 5,
+  "photo": {"amount": 20, "per_day": 1},
+  "furniture": {"free": true, "note": "もようがえは ぜんぶ ただ。家具・壁かけ（窓・ドアも）・かべがみ・床・オーダー家具を おく・とりかえる・うごかす・しまう、どれも コインは つかわないし もどらない。コインは ごはん・おやつ（price）だけに つかう"}
  },
- "limits": { "treat": { "per_day": 3, "reset": "04:00", "text": "おやつ（にぼし・ささみ・かつおぶし）は あわせて 1日3かい" } }
+ "limits": {"treat": {"per_day": 3, "reset": "04:00", "text": "おやつ（にぼし・ささみ・かつおぶし）は あわせて 1日3かい"}},
+ "wear": {
+  "note": "きせかえ。image は assets の kind wear の 画像（slot が head＝ぼうし・リボン、face＝メガネ）。price コインで かうと ずっと もっている（S.wear.owned）。つける・はずすは ただ。slot ごとに 1つ まで。かう ときは 1かいめの タップで ねだんを 見せて、5びょう いないに もう いちど タップで かう",
+  "items": [
+   {"image": "wear_ribbon", "price": 30},
+   {"image": "wear_beret", "price": 50},
+   {"image": "wear_knit_cap", "price": 50},
+   {"image": "wear_straw_hat", "price": 60},
+   {"image": "wear_santa", "price": 60},
+   {"image": "wear_flower_crown", "price": 80},
+   {"image": "wear_crown", "price": 120},
+   {"image": "wear_glasses", "price": 40},
+   {"image": "wear_sunglasses", "price": 50}
+  ]
+ },
+ "fun": {
+  "note": "家具で あそぶ：manifest の fun（music・warm・read・watch・mirror・smell・water・look）が ついた 家具。住人が ひまな とき ときどき（15%）あそびに いく。見る画面で その 家具を タップすると さそえる。しかたと ことばは character.json の fun。effect は 1かいごと（なつきが ふえるのは 1日 affection_per_day かい まで）",
+  "effect": {"play": -10, "affection": 1},
+  "affection_per_day": 10
+ },
+ "plant": {"note": "そだてる はちうえ（manifest の grow が ある 家具）。見る画面で タップすると みずを あげる（1日1かい。4:00 で かわる）。日なた（ひるの 日なたの マス）から near マス いないなら 1かいで 1だん、それ いがいは 2かいで 1だん そだつ。grow の さいごの 画像（さいた すがた）に なったら、タップ2かいで つむ：コイン pick_coins、め に もどる", "near": 2, "pick_coins": 15},
+ "affection": {
+  "note": "なつき。points が per_level ごとに Lv が 1 あがる（上限なし。levels は その Lv で できるように なる こと）。あがった ときは キラキラ・ハート・メッセージ「なつき Lv.◯ に なった！ （unlock）」。ハートは とどいた Lv. の かずだけ 出す。icon は なつきの アイコン（ハート。しあわせの ゲージは 星に して かぶらないように する）",
+  "icon": "icon_heart",
+  "per_level": 50,
+  "levels": [{"lv": 1, "unlock": ""}, {"lv": 2, "unlock": "てから おやつを たべる・となりの へやが つかえる"}, {"lv": 3, "unlock": "よぶと よってくる"}, {"lv": 4, "unlock": "おかえりの あいさつに よってくる"}, {"lv": 5, "unlock": "すりすり する・ひとりごとが ふえる"}]
+ },
+ "rooms": {
+  "note": "そと・へや・となりの へや：左から ならぶ。そとは はじめから ある（左奥の 壁が なく、右奥が 家の そとかべ）。なつき unlock_level で となりの へやが 右に ふえる（ただ）。見る画面の 左上・右上の ボタンで となりの ばしょへ いく（画面が スライドする）。住人は おきていれば ついてくる。ねていれば その ばしょで ねつづけ、おきたら こっちへ くる。いる ばしょに ない もの（ねる・たべる）が ほかに あれば ドアから そっちへ いく",
+  "max": 2,
+  "unlock_level": 2
+ },
+ "away": {"note": "るすの あいだ：min ぷん いじょう あいて ひらいたら「おかえり！」で、ねていた じかん・おちている コイン・きょうの てんき・まえの ひの にっきを 見せる", "min": 30},
+ "album": {"note": "アルバム：とった しゃしんを 1倍で のこす（保存データとは べつの 場所）。max まいを こえたら ふるい ものから けす", "max": 12},
+ "visit": {"note": "あそびに いく：じぶんの 住人の カード（なまえ・いろ・スペースの アドレス）を ともだちに おくる。うけとった へやに stay_min ぷん あそびに きて、かえる ときに おみやげ（gift.treat を ゆかに・コイン gift.coins）を おいていく。1日 per_day にん まで、おなじ こは 1日1かい", "stay_min": 3, "per_day": 3, "gift": {"treat": "treat_niboshi", "coins": 10}}
 }

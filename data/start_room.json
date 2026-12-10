@@ -1,5 +1,5 @@
 {
- "note": "最初に置かれている家具と住人の初期状態。a=右下方向のマス, b=左下方向のマス, z=高さ(ドット)。壁かけ（窓・ドアも）は、dir が right なら b=0 の右奥の壁、left なら a=0 の左奥の壁につく（a か b の もう片方が 壁にそった 位置）。room は はじめの かべがみ と 床。住人の見た目は character.json で決まる（ここには見た目を書かない）。",
+ "note": "最初に置かれている家具と住人の初期状態。a=右下方向のマス, b=左下方向のマス, z=高さ(ドット)。壁かけ（窓・ドアも）は、dir が right なら b=0 の右奥の壁、left なら a=0 の左奥の壁につく（a か b の もう片方が 壁にそった 位置）。room は はじめの かべがみ と 床。住人の見た目は character.json で決まる（ここには見た目を書かない）。 yard は そと（にわ）の はじめ：base は 地面の 土台、wallpaper は 家の そとかべ（右奥の 壁だけ）、flooring は 地面。そとの 壁かけは dir right（b＝0）だけ。",
  "room": {
   "wallpaper": "wallpaper_beige_8x8",
   "flooring": "flooring_wood_8x8"
@@ -51,6 +51,48 @@
    "dir": "right"
   }
  ],
+ "yard": {
+  "name": "そと",
+  "room": {
+   "base": "yard_8x8",
+   "wallpaper": "exterior_siding_8x8",
+   "flooring": "flooring_grass_8x8"
+  },
+  "furniture": [
+   {
+    "name": "door_wood_wall",
+    "a": 4.6,
+    "b": 0,
+    "z": 0,
+    "dir": "right"
+   },
+   {
+    "name": "window_single_wall",
+    "a": 1.4,
+    "b": 0,
+    "z": 33,
+    "dir": "right"
+   },
+   {
+    "name": "flower_pot_1x1",
+    "a": 6,
+    "b": 1,
+    "dir": "right"
+   },
+   {
+    "name": "fig_tree_1x1",
+    "a": 1,
+    "b": 5,
+    "dir": "right"
+   },
+   {
+    "name": "plant_1x1",
+    "a": 6,
+    "b": 6,
+    "dir": "right"
+   }
+  ]
+ },
  "resident": {
   "name_default": "アバターの名前（わからなければ「マヌ」）",
   "a": 3.5,

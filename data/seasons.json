@@ -1,0 +1,52 @@
+{
+ "note": "天気と きせつ。天気は 1日ごとに きまる（その日（4:00 で かわる）の 日づけと へやID から くじを ひく。おなじ 日は なんど ひらいても おなじ 天気）。chance は きせつごとの 天気の わりあい（あわせて 100）。sky は 窓の 空の 3色（濃い順）を おきかえる 色で、時間帯の 色の かわりに つかう（よるは night、それ いがいは day）。はれの 日は 時間帯の 色の まま。brightness は へやの あかるさに かける 数。sun が false の 日は 日なたが 出ない。fall は 窓の 空に ふらせる もの（rain・snow）。months は 月ごとの きせつ と、いちばん はじめに 置いてある 窓の 上に つるす かざり（deco）",
+ "weather": [
+  {"id": "sunny", "label": "はれ", "icon": "icon_sun"},
+  {
+   "id": "cloudy",
+   "label": "くもり",
+   "icon": "icon_cloud",
+   "sky": {"day": ["#9FAEBE", "#B6C2CF", "#CCD5DE"], "night": ["#2A3048", "#343B55", "#424A66"]},
+   "brightness": 0.95,
+   "sun": false
+  },
+  {
+   "id": "rain",
+   "label": "あめ",
+   "icon": "icon_rain",
+   "sky": {"day": ["#8494A6", "#98A7B8", "#AEBBC8"], "night": ["#222838", "#2A3142", "#353D50"]},
+   "brightness": 0.9,
+   "sun": false,
+   "fall": "rain"
+  },
+  {
+   "id": "snow",
+   "label": "ゆき",
+   "icon": "icon_snow",
+   "sky": {"day": ["#B4C0CE", "#C6D0DB", "#D8E0E8"], "night": ["#2E3550", "#38405C", "#46506E"]},
+   "brightness": 0.97,
+   "sun": false,
+   "fall": "snow"
+  }
+ ],
+ "chance": {
+  "spring": {"sunny": 60, "cloudy": 20, "rain": 20},
+  "summer": {"sunny": 65, "cloudy": 15, "rain": 20},
+  "autumn": {"sunny": 60, "cloudy": 25, "rain": 15},
+  "winter": {"sunny": 50, "cloudy": 20, "rain": 10, "snow": 20}
+ },
+ "months": {
+  "1": {"season": "winter", "deco": "deco_shimekazari"},
+  "2": {"season": "winter", "deco": "deco_ume"},
+  "3": {"season": "spring", "deco": "deco_sakura"},
+  "4": {"season": "spring", "deco": "deco_sakura"},
+  "5": {"season": "spring", "deco": "deco_koinobori"},
+  "6": {"season": "summer", "deco": "deco_teru"},
+  "7": {"season": "summer", "deco": "deco_furin"},
+  "8": {"season": "summer", "deco": "deco_furin"},
+  "9": {"season": "autumn", "deco": "deco_tsukimi"},
+  "10": {"season": "autumn", "deco": "deco_pumpkin"},
+  "11": {"season": "autumn", "deco": "deco_momiji"},
+  "12": {"season": "winter", "deco": "deco_wreath"}
+ }
+}

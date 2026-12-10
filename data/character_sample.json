@@ -1,5 +1,5 @@
 {
- "note": "住人キャラの見本（マヌルネコ）。アバターから作るキャラも、この形で書く。座標はすべてドット（1ドット＝画像の2px）。uses は好きな家具の順番だけ（家具が何に使えるかは assets/manifest.json の use）。乗れる高さは manifest.json の perch。",
+ "note": "住人キャラの見本（マヌルネコ）。アバターから作るキャラも、この形で書く。座標はすべてドット（1ドット＝画像の2px）。uses は好きな家具の順番だけ（家具が何に使えるかは assets/manifest.json の use）。乗れる高さは manifest.json の perch。 fun は 家具で あそぶ しかた（manifest の fun ごと：text・pose・bubble・sound・diary＝にっきの ことば・sec）。talk は ひまな ときの ひとこと（lv＝なつき が その Lv から）。きせかえの 小物は ポーズの 画像の head・face に のせる（assets/manifest.json の キャラの 画像に head・face を かく）",
  "characterId": "sample_manul",
  "species": "マヌルネコ",
  "build": "creature",
@@ -109,5 +109,97 @@
  "words": {
   "own_tab": "ねこよう",
   "icon": "icon_paw"
- }
+ },
+ "fun": {
+  "music": {
+   "text": "おとに あわせて みみを ぴくぴく させている",
+   "pose": "sit",
+   "bubble": "bubble_note",
+   "sound": "music",
+   "diary": "おんがくを きいた"
+  },
+  "warm": {
+   "text": "ぬくぬく あたたまっている",
+   "pose": "sit",
+   "bubble": "bubble_heart",
+   "sound": "warm",
+   "diary": "ぬくぬく あたたまった",
+   "sec": 10
+  },
+  "read": {
+   "text": "ほんの においを かいでいる",
+   "pose": "idle",
+   "bubble": "bubble_dots",
+   "sound": "page",
+   "diary": "ほんの においを かいだ"
+  },
+  "watch": {
+   "text": "うごく ものを じっと みつめている",
+   "pose": "ready_1",
+   "bubble": "bubble_surprise",
+   "sound": "tick",
+   "diary": "うごく ものを みはった"
+  },
+  "mirror": {
+   "text": "かがみの じぶんに びっくりした",
+   "pose": "ready_2",
+   "bubble": "bubble_surprise",
+   "sound": "mew",
+   "diary": "かがみの じぶんと にらめっこした",
+   "sec": 4
+  },
+  "smell": {
+   "text": "はっぱの においを かいでいる",
+   "pose": "idle",
+   "bubble": "bubble_heart",
+   "diary": "はっぱの においを かいだ"
+  },
+  "water": {
+   "text": "おふろを のぞきこんで しっぽを ふくらませた",
+   "pose": "idle",
+   "bubble": "bubble_surprise",
+   "sound": "splash",
+   "diary": "おふろに びっくりした",
+   "sec": 4
+  },
+  "look": {
+   "text": "まどの そとを ながめている",
+   "text_rain": "まどの そとの あめを ながめている",
+   "text_snow": "まどの そとの ゆきを めで おっている",
+   "pose": "sit",
+   "diary": "まどの そとを ながめた",
+   "sec": 10
+  }
+ },
+ "talk": [
+  {
+   "lv": 1,
+   "text": "{name}は こっちを ちらっと みた。"
+  },
+  {
+   "lv": 2,
+   "text": "{name}は ちいさく「ニャ」と ないた。",
+   "bubble": "bubble_nya"
+  },
+  {
+   "lv": 3,
+   "text": "{name}は ゆっくり まばたきを した。",
+   "bubble": "bubble_heart"
+  },
+  {
+   "lv": 4,
+   "text": "{name}は ごろごろ のどを ならしている。",
+   "bubble": "bubble_note"
+  },
+  {
+   "lv": 5,
+   "text": "{name}は しあわせそうに ふみふみ している。",
+   "bubble": "bubble_heart"
+  },
+  {
+   "lv": 5,
+   "text": "{name}は おなかを みせて ころんと した。",
+   "bubble": "bubble_heart"
+  }
+ ]
 }

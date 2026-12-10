@@ -1,5 +1,5 @@
 {
- "note": "保存データの見本。保存キーは muse-room/<roomId>/v1。schemaVersion が変わったら古いデータを新しい形に直してから読む（しらない キーは けさずに そのまま のこす）。space.mods は ユーザーが じぶんで 足した しくみの きろく（MUSE.md 9-3）。room は かべがみ・床・アバターの いろ（palette・tint）。theme は はじめに えらんだ テーマ（なければ null）。custom は とどいた オーダー家具の 設計図（30こ まで）。parked は いまの 家具リストに なくて よけてある 家具（もどったら へやに もどす）。もようがえは ただ なので 家具に 値段の きろくは ない。",
+ "note": "保存データの見本。保存キーは muse-room/<roomId>/v1。schemaVersion が変わったら古いデータを新しい形に直してから読む（しらない キーは けさずに そのまま のこす）。space.mods は ユーザーが じぶんで 足した しくみの きろく（MUSE.md 9-3）。room は かべがみ・床・アバターの いろ（palette・tint）。theme は はじめに えらんだ テーマ（なければ null）。custom は とどいた オーダー家具の 設計図（30こ まで）。parked は いまの 家具リストに なくて よけてある 家具（もどったら へやに もどす）。もようがえは ただ なので 家具に 値段の きろくは ない。。wear は きせかえ（もっている もの・つけている もの）、settings は おと、diary は にっき（日づけごと、14日）、guests は きた おきゃくさん、visitsToday は きょう うけとった カード。rooms は 左から そと・へや・となりの へや（MUSE.md 5-7。そとは kind yard）、here は 見ている ばしょの ばんごう（0 が そと）。resident.roomNo は 住人の いる ばしょ。furniture の grow は はちうえの そだち（5-5）。アルバムの しゃしんは べつの キー muse-room/<roomId>/album",
  "schemaVersion": 1,
  "roomId": "room_7k3q9x2m4p8w",
  "createdAt": "2026-12-09T10:00:00+09:00",
@@ -12,13 +12,13 @@
   "lastCheckedAt": "2026-12-09T21:30:00+09:00",
   "mods": [
    {
-    "id": "mod_second_room",
-    "what": "へやを 2つに した（となりの へや）",
+    "id": "mod_aquarium_light",
+    "what": "すいそうに よるだけ ひかる ライトを つけた",
     "where": [
-     "save: rooms2",
+     "save: aquariumLight",
      "user/manifest.json"
     ],
-    "since": "v1.1.0",
+    "since": "v1.5.0",
     "by": "user"
    }
   ]
@@ -57,7 +57,8 @@
    "date": "2026-12-09",
    "count": 2
   },
-  "sleeping": false
+  "sleeping": false,
+  "roomNo": 1
  },
  "wallet": {
   "coins": 135,
@@ -209,7 +210,156 @@
    "a": 6,
    "b": 6,
    "dir": "right"
+  },
+  {
+   "id": "f20",
+   "name": "flower_pot_1x1",
+   "a": 5,
+   "b": 1,
+   "z": 0,
+   "dir": "right",
+   "grow": {
+    "stage": 2,
+    "prog": 0.5,
+    "last": "2026-12-9"
+   }
   }
  ],
- "parked": []
+ "parked": [],
+ "wear": {
+  "owned": [
+   "wear_ribbon",
+   "wear_glasses"
+  ],
+  "on": {
+   "head": "wear_ribbon"
+  }
+ },
+ "settings": {
+  "sound": false,
+  "bgm": false
+ },
+ "diary": {
+  "2026-12-8": {
+   "wx": "sunny",
+   "eat": 2,
+   "pet": 5,
+   "fun": [
+    "warm"
+   ],
+   "level": [
+    3
+   ]
+  },
+  "2026-12-9": {
+   "wx": "rain",
+   "eat": 1,
+   "treat": 2,
+   "water": 1,
+   "visit": [
+    "モモ"
+   ]
+  }
+ },
+ "guests": [
+  {
+   "id": "room_k2m8q4x7p3za",
+   "name": "モモ",
+   "species": "ねこ",
+   "date": "2026-12-9",
+   "palette": [
+    "#E8A0B4",
+    "#FBE3EA",
+    "#9C5A6E"
+   ]
+  }
+ ],
+ "visitsToday": {
+  "date": "2026-12-9",
+  "ids": [
+   "room_k2m8q4x7p3za"
+  ]
+ },
+ "lastDay": "2026-12-9",
+ "here": 1,
+ "rooms": [
+  {
+   "kind": "yard",
+   "name": "そと",
+   "room": {
+    "base": "yard_8x8",
+    "wallpaper": "exterior_siding_8x8",
+    "flooring": "flooring_grass_8x8",
+    "palette": null,
+    "tint": false
+   },
+   "furniture": [
+    {
+     "id": "y0",
+     "name": "door_wood_wall",
+     "a": 4.6,
+     "b": 0,
+     "z": 0,
+     "dir": "right"
+    },
+    {
+     "id": "y1",
+     "name": "window_single_wall",
+     "a": 1.4,
+     "b": 0,
+     "z": 33,
+     "dir": "right"
+    },
+    {
+     "id": "y2",
+     "name": "flower_pot_1x1",
+     "a": 6,
+     "b": 1,
+     "z": 0,
+     "dir": "right",
+     "grow": {
+      "stage": 0,
+      "prog": 0,
+      "last": ""
+     }
+    }
+   ],
+   "drops": [],
+   "treats": []
+  },
+  {
+   "name": "へや",
+   "room": "（room と おなじ。見ている へやは 保存の ときに そろえる）",
+   "furniture": "（furniture と おなじ）",
+   "drops": [],
+   "treats": []
+  },
+  {
+   "name": "となりの へや",
+   "room": {
+    "wallpaper": "wallpaper_beige_8x8",
+    "flooring": "flooring_wood_8x8"
+   },
+   "furniture": [
+    {
+     "id": "r2_0",
+     "name": "window_double_wall",
+     "a": 1.9,
+     "b": 0,
+     "z": 24,
+     "dir": "right"
+    },
+    {
+     "id": "r2_2",
+     "name": "door_wood_wall",
+     "a": 0,
+     "b": 5.2,
+     "z": 0,
+     "dir": "left"
+    }
+   ],
+   "drops": [],
+   "treats": []
+  }
+ ]
 }

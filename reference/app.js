@@ -12,7 +12,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const P = (a, b, z = 0) => [129 + (a - b) * 16, 81 + (a + b) * 8 - z];
 const floorAt = (X, Y) => { const x = (X - 129) / 16, y = (Y - 81) / 8; return [(x + y) / 2, (y - x) / 2]; };
 
-let M, CMD, CH, START, PAL, THEMES, SAMPLES, OFFICIAL;
+let M, CMD, CH, START, PAL, THEMES, SAMPLES, OFFICIAL, SEA;
 const IM = {}; // name -> {el, mask, w, h, src}
 const now = () => Date.now();
 
@@ -25,13 +25,18 @@ function maskOf(el, w, h) {
   for (let i = 0; i < w * h; i++) m[i] = d[i * 4 + 3] > 40 ? 1 : 0;
   return m;
 }
-function recolor(el, map) {
+// fall：窓の 空の ドットに ふらせる もの（{ kind: 'rain' | 'snow', fr: 0〜3 }）。1ドット＝画像の 2px
+function recolor(el, map, fall) {
   const c = document.createElement('canvas'); c.width = el.naturalWidth || el.width; c.height = el.naturalHeight || el.height; const x = c.getContext('2d');
   x.drawImage(el, 0, 0); const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
-  const pairs = Object.entries(map).map(([f, t]) => [parseInt(f.slice(1), 16), parseInt(t.slice(1), 16)]);
+  const pairs = Object.entries(map).map(([f, t]) => [parseInt(f.slice(1), 16), parseInt(t.slice(1), 16)]), skyV = SKYC.map(h => parseInt(h.slice(1), 16));
   for (let i = 0; i < d.length; i += 4) {
-    const v = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
-    for (const [f, t] of pairs) if (v === f) { d[i] = t >> 16; d[i + 1] = (t >> 8) & 255; d[i + 2] = t & 255; break; }
+    let v = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+    if (fall && skyV.includes(v)) {
+      const px = (i / 4) % c.width, X = px >> 1, Y = ((i / 4 - px) / c.width) >> 1, u = Y - fall.fr * 2;
+      if (fall.kind === 'rain' ? ((X * 2 + u) % 9 + 9) % 9 === 0 && ((u + X * 5) % 7 + 7) % 7 < 3 : (((X * 7 + (Y - fall.fr) * 13) % 29) + 29) % 29 === 0) { v = -1; d[i] = d[i + 1] = d[i + 2] = fall.kind === 'rain' ? 228 : 255; if (fall.kind === 'rain') d[i + 2] = 245; }
+    }
+    if (v >= 0) for (const [f, t] of pairs) if (v === f) { d[i] = t >> 16; d[i + 1] = (t >> 8) & 255; d[i + 2] = t & 255; break; }
   }
   x.putImageData(id, 0, 0); return c.toDataURL();
 }
@@ -43,11 +48,11 @@ function wandFallback() { // MUSE.md 4-1: if toy_wand can't be read, draw a stic
 }
 async function boot() {
   const getJ = p => fetch(ROOT + p).then(r => r.ok ? r.json() : null).catch(() => null); // palette・themes・custom_samples は なくても うごく
-  [M, CMD, CH, START, PAL, THEMES, SAMPLES] = await Promise.all(['assets/manifest.json', 'data/commands.json', 'data/character_sample.json', 'data/start_room.json', 'data/palette.json', 'data/themes.json', 'data/custom_samples.json'].map(getJ));
-  OFFICIAL = new Set(Object.keys(M));
+  [M, CMD, CH, START, PAL, THEMES, SAMPLES, SEA] = await Promise.all(['assets/manifest.json', 'data/commands.json', 'data/character_sample.json', 'data/start_room.json', 'data/palette.json', 'data/themes.json', 'data/custom_samples.json', 'data/seasons.json'].map(getJ));
+  OFFICIAL = new Set(Object.keys(M)); loadTune();
   // ユーザーが ふやした 家具（user/manifest.json と user/<なまえ>.png）。公式の manifest には まぜて 読むだけで、書きかえない。おなじ なまえは 公式が かつ
   const UM = await getJ('user/manifest.json');
-  if (UM) for (const [n, m] of Object.entries(UM)) if (!M[n] && m && ['furniture', 'wall', 'wallpaper', 'flooring'].includes(m.kind)) M[n] = { ...m, user: true };
+  if (UM) for (const [n, m] of Object.entries(UM)) if (!M[n] && m && ['furniture', 'wall', 'wallpaper', 'flooring', 'wear'].includes(m.kind)) M[n] = { ...m, user: true };
   await Promise.all(Object.keys(M).map(async n => {
     const m = M[n], el = await loadImg(ROOT + (m.user ? 'user/' : 'assets/') + n + '.png');
     IM[n] = { el, w: m.w, h: m.h, src: el ? el.src : '', mask: el ? maskOf(el, m.w, m.h) : null };
@@ -70,7 +75,7 @@ function fresh() {
       a: 3.5, b: 3.5, needs: { ...START.resident.needs }, affection: { level: 1, points: 0 }, treatsToday: { date: dayKey(), count: 0 }, petsToday: { date: dayKey(), count: 0 } },
     room: { ...START.room },
     furniture: START.furniture.map((f, i) => ({ id: 'f' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })),
-    treats: [], bowl: 'full', custom: [], theme: null,
+    treats: [], bowl: 'full', custom: [], theme: null, wear: { owned: [], on: {} }, settings: { sound: false, bgm: false }, diary: {}, guests: [],
     wallet: { coins: CMD.coins.start, dailyDate: '', photoDate: '', lastDrop: now() }, drops: [],
   };
 }
@@ -83,11 +88,15 @@ function load() {
   // いまの 家具リストに ない もの（けされた 公式家具・とどかなかった 家具）は すてずに parked に よけておく。もどってきたら へやに もどす
   if (!Array.isArray(S.parked)) S.parked = [];
   S.parked.push(...S.furniture.filter(f => !M[f.name])); S.furniture = S.furniture.filter(f => M[f.name]);
-  S.parked = S.parked.filter(f => { if (!M[f.name] || !fits(f, null)) return true; S.furniture.push(f); return false; });
+  S.parked = S.parked.filter(f => { if ((f.room !== undefined && f.room !== S.here) || !M[f.name] || !fits(f, null)) return true; delete f.room; S.furniture.push(f); return false; });
   if (isNew) setupRoom();
+  // あとから ふえた ところ（ない 保存データは ここで たす。しらない キーは そのまま のこす）
+  if (!S.wear) S.wear = { owned: [], on: {} }; if (!S.settings) S.settings = { sound: false, bgm: false }; if (!S.diary) S.diary = {}; if (!S.guests) S.guests = [];
   const R = S.resident; if (R.treatsToday.date !== dayKey()) R.treatsToday = { date: dayKey(), count: 0 };
   // time passed while closed (max 12h)
-  const min = Math.min(12 * 60, Math.max(0, (now() - (S.savedAt || now())) / 60000)); passClosed(min);
+  const away = Math.max(0, (now() - (S.savedAt || now())) / 60000), min = Math.min(12 * 60, away), sl0 = R.needs.sleepy, was = R.sleeping;
+  passClosed(min);
+  awayInfo = { min: away, slept: was || R.sleeping || R.needs.sleepy < sl0 ? Math.round(Math.max(0, sl0 - R.needs.sleepy) / 5) : 0, drops: S.drops.length, lastDay: S.lastDay || dayKey() };
   S.treats = S.treats.filter(t => t.until > now());
   if (!S.wallet) S.wallet = { coins: CMD.coins.start, dailyDate: '', photoDate: '', lastDrop: now() }; // saves from before coins
   if (!S.drops) S.drops = [];
@@ -95,21 +104,25 @@ function load() {
   if (!S.room) { S.room = { ...START.room }; START.furniture.filter(f => M[f.name].window || M[f.name].door).forEach((f, i) => S.furniture.push({ id: 'fx' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })); }
   // アバターの いろが なかった ころの 保存データ：いろは おぼえるが、みためは かえない（へやタブで「アバターの いろ」に できる）
   // かべがみ・床が リストに ない ときは いつもの ものを 見せて、なまえは room.parked に とっておく（もどったら もどす）
-  for (const k of ['wallpaper', 'flooring']) { const pk = S.room.parked || {}; if (pk[k] && M[pk[k]]) { S.room[k] = pk[k]; delete pk[k]; } if (!M[S.room[k]]) { pk[k] = S.room[k]; S.room[k] = START.room[k]; } if (Object.keys(pk).length) S.room.parked = pk; else delete S.room.parked; }
+  ensureRooms(); fixLook(S.room, isYard()); loadRooms();
+  if (R.roomNo === undefined) R.roomNo = S.here;
   if (S.room.palette === undefined) { const pl = paletteOf(S.resident.avatar) || (S.resident.avatar.source === 'sample' && SAMPLE_AV()[0] ? paletteOf(SAMPLE_AV()[0]) : null); S.room.palette = pl; S.room.tint = false; }
-  dropCoins();
+  dropCoins(); awayInfo.drops = S.drops.length - awayInfo.drops; S.lastDay = dayKey();
+  if (R.affection.level >= unlockLv()) openRooms();
   save();
 }
+let awayInfo = { min: 0 };
 let saveOff = false; // reset() の あとは 保存しない（とじるときの 保存で 消したデータが もどらない ように）
 function save() {
-  if (saveOff) return;
+  if (saveOff) return; syncRoom();
   S.savedAt = now(); S.space.name = spaceName();
   try { localStorage.setItem(`muse-room/${S.roomId}/v1`, JSON.stringify(S)); localStorage.setItem(KEY_CUR, S.roomId); } catch (e) { /* private mode: keep going without saving */ }
 }
 const spaceName = () => `${S.resident.avatar.name || S.resident.name}の部屋`;
 
 // ---------- time ----------
-const band = () => { const h = new Date().getHours(); return h >= 5 && h < 10 ? 'あさ' : h >= 10 && h < 16 ? 'ひる' : h >= 16 && h < 19 ? 'ゆうがた' : 'よる'; };
+let bandOverride = null; // デバッグ画面で じかんたいを きめる
+const band = () => { if (bandOverride) return bandOverride; const h = new Date().getHours(); return h >= 5 && h < 10 ? 'あさ' : h >= 10 && h < 16 ? 'ひる' : h >= 16 && h < 19 ? 'ゆうがた' : 'よる'; };
 const SKY = { あさ: ['#F4B98F', '#F8CBA6', '#FBE0C6'], ゆうがた: ['#E9875A', '#F0A57A', '#F6C59D'], よる: ['#26305A', '#2E3A6A', '#3E4C80'] };
 const LIGHT = { あさ: .95, ひる: 1, ゆうがた: .85, よる: .65 };
 // ---------- いろ：窓の 空（時間帯）と アバターの いろ（MUSE.md 1-7） ----------
@@ -156,10 +169,11 @@ const SKYC = ['#6FBCE6', '#97D0EE', '#C3E6F5'];
 const srcCache = {};
 function srcOf(n, b = band()) {
   const I = IM[n]; if (!I || !I.el) return I ? I.src : '';
-  const sky = M[n].window && b !== 'ひる', tp = M[n].tint ? curTint() : null;
-  if (!sky && !tp) return I.src;
-  const k = n + '|' + (sky ? b : '') + '|' + (tp ? tp.key : '');
-  if (!srcCache[k]) { const map = tp ? tintMap(n, tp) : {}; if (sky) SKYC.forEach((c, i) => { map[c] = SKY[b][i]; }); srcCache[k] = recolor(I.el, map); }
+  const wx = M[n].window ? weather() : null, wsky = wx && wx.sky ? wx.sky[b === 'よる' ? 'night' : 'day'] : null;
+  const sky = M[n].window && (b !== 'ひる' || wsky), tp = M[n].tint ? curTint() : null, fall = wx && wx.fall ? { kind: wx.fall, fr: Math.floor(clock * 4) % 4 } : null;
+  if (!sky && !tp && !fall) return I.src;
+  const k = n + '|' + (sky ? b + (wx ? wx.id : '') : '') + '|' + (tp ? tp.key : '') + '|' + (fall ? fall.kind + fall.fr : '');
+  if (!srcCache[k]) { const map = tp ? tintMap(n, tp) : {}; if (sky) SKYC.forEach((c, i) => { map[c] = (wsky || SKY[b])[i]; }); srcCache[k] = recolor(I.el, map, fall); }
   return srcCache[k];
 }
 
@@ -266,7 +280,8 @@ function passClosed(min) {
     if (d1 < d0 && d1 < 35) { const d = Math.min(d0, 35); n[g.need] = g.invert ? 100 - d : d; }
   }
 }
-function addAff(p) { const a = R().affection; a.points += p; a.level = Math.min(5, 1 + Math.floor(a.points / 50)); }
+function addAff(p) { const a = R().affection, lv0 = a.level; a.points += p; a.level = Math.min(AFF_MAX(), 1 + Math.floor(a.points / AFF_STEP())); if (a.level > lv0 && typeof levelUp === 'function' && S.setupDone) levelUp(a.level); }
+const AFF_STEP = () => (CMD.affection && CMD.affection.per_level) || 50, AFF_MAX = () => (CMD.affection && CMD.affection.max) || Infinity; // なつきは 上限なし（levels は Lv. ごとに できる こと）
 function applyEffect(e = {}, mul = 1) {
   const n = R().needs;
   if (e.hunger) n.hunger = clamp(n.hunger + e.hunger, 0, 100);
@@ -280,7 +295,7 @@ function applyEffect(e = {}, mul = 1) {
 const W = () => S.wallet;
 const isRoomKind = n => M[n].kind === 'wallpaper' || M[n].kind === 'flooring';
 // もようがえは ぜんぶ ただ（コインは ごはん・おやつ だけ）
-function earn(v, why) { if (!v) return; W().coins += v; if (why) say(`${why} コイン +${v}`); renderTop(); save(); }
+function earn(v, why) { if (!v) return; W().coins += v; sfx('coin'); if (why) say(`${why} コイン +${v}`); renderTop(); save(); }
 function pay(v) { if (W().coins < v) return false; W().coins -= v; renderTop(); return true; }
 const short = v => `コインが たりないよ（あと ${v - W().coins}）`;
 function dailyBonus() { // そのひ はじめて ひらいたとき（4:00 で かわる）
@@ -310,11 +325,11 @@ function blockedSet(ignore) {
   for (const f of S.furniture) { if (f === ignore || isWall(f) || under(f)) continue; const [fa, fb] = footOf(f); for (let i = 0; i < fa; i++) for (let j = 0; j < fb; j++) s.add((f.a + i) + ',' + (f.b + j)); }
   return s;
 }
-function fits(f, ignore, list = S.furniture) {
+function fits(f, ignore, list = S.furniture, yard = list === S.furniture && isYard()) {
   const [fa, fb] = footOf(f);
-  if (isWall(f)) { // 右奥の壁（dir right・b＝0）は a に そって、左奥の壁（dir left・a＝0）は b に そって ならぶ
+  if (isWall(f)) { // 右奥の壁（dir right・b＝0）は a に そって、左奥の壁（dir left・a＝0）は b に そって ならぶ。そとは 右奥（家の そとかべ）だけ
     const L = f.dir === 'left', p = L ? f.b : f.a, w = M[f.name].foot[0];
-    if ((L ? f.a : f.b) !== 0 || p < 0 || p + w > 8) return false;
+    if ((L && yard) || (L ? f.a : f.b) !== 0 || p < 0 || p + w > 8) return false;
     return !list.some(o => o !== ignore && o !== f && isWall(o) && (o.dir === 'left') === L && p < (L ? o.b : o.a) + M[o.name].foot[0] && (L ? o.b : o.a) < p + w);
   }
   if (f.a < 0 || f.b < 0 || f.a + fa > 8 || f.b + fb > 8) return false;
@@ -344,7 +359,7 @@ function bfs(from, goalFn, allowGoalBlocked) {
 // ランプ（manifest の light）：ひる いがいは 明かりを つけて、へやを 明るくし（＋0.2、1 まで）、まわりの床に 明かりを しく
 const lampsOn = () => band() !== 'ひる';
 const lamps = () => lampsOn() ? S.furniture.filter(f => M[f.name].light) : [];
-const brightness = () => Math.min(1, LIGHT[band()] + (lamps().length ? .2 : 0));
+const brightness = () => Math.min(1, LIGHT[band()] * ((weather() || {}).brightness || 1) + (lamps().length ? .2 : 0));
 function lampGlow() {
   const t = new Map();
   for (const f of lamps()) for (let a = f.a - 2; a <= f.a + 2; a++) for (let b = f.b - 2; b <= f.b + 2; b++) {
@@ -355,8 +370,8 @@ function lampGlow() {
 }
 // 日なたは いちばん はじめに 置いてある 窓の まえに 出る（窓が なければ 出ない）
 const SUN_OFF = { あさ: [-2, 0], ひる: [-1, 0], ゆうがた: [0, 1] };
-const sunlight = () => {
-  const o = SUN_OFF[band()], w = S.furniture.find(f => M[f.name].window); if (!o || !w) return null;
+const sunlight = (bd = band(), any) => {
+  const o = SUN_OFF[bd], w = S.furniture.find(f => M[f.name].window); if (isYard() || !o || !w || (!any && (weather() || {}).sun === false)) return null;
   const L = w.dir === 'left', c = Math.floor((L ? w.b : w.a) + M[w.name].foot[0] / 2), along = clamp(c + o[0], 0, 6);
   return L ? { id: 'sun', name: 'sunlight_2x1', a: o[1], b: along, z: 0, dir: 'left' } : { id: 'sun', name: 'sunlight_2x1', a: along, b: o[1], z: 0, dir: 'right' };
 };
@@ -388,7 +403,9 @@ function goTo(goalFn, then, allowBlocked) {
   const from = tileOf(res.a, res.b), path = bfs(from, goalFn, allowBlocked);
   if (!path) return false;
   res.z = 0; res.on = null;
-  res.path = path.slice(1).map(([a, b]) => [a + .5, b + .5]); res.then = then; return true;
+  res.path = path.slice(1).map(([a, b]) => [a + .5, b + .5]); res.then = then;
+  if (!res.path.length) { res.then = null; then && then(); } // もう ついている
+  return true;
 }
 function adjacentTo(f) { const [fa, fb] = footOf(f); return (a, b) => { const bl = blockedSet(); if (bl.has(a + ',' + b)) return false; return a >= f.a - 1 && a <= f.a + fa && b >= f.b - 1 && b <= f.b + fb && !(a >= f.a && a < f.a + fa && b >= f.b && b < f.b + fb) && (a >= f.a && a < f.a + fa || b >= f.b && b < f.b + fb); }; }
 function useFurniture(f, then) {
@@ -403,10 +420,14 @@ function face(a, b) { const dx = (a - res.a) - (b - res.b); if (Math.abs(dx) > .
 const nm = () => R().name;
 function think() {
   const n = R().needs;
+  if (!here()) return absentThink();
+  const gt = res.pose !== 'sleep' && S.treats.find(t => t.gift && !t.z);
+  if (gt && Math.random() < .5) { const it = cmd('feed').items.find(i => i.id === gt.item) || cmd('feed').items.find(i => i.action === 'place_treat'); if (goTo((a, b) => a === gt.a && b === gt.b, () => { face(gt.a + .5, gt.b + .5); res.pose = 'eat'; res.wait = 2.5; res.job = { treat: gt, item: it }; say(`${nm()}は おみやげの ${it.label}を たべている。`); })) return; }
   if (res.pose === 'sleep') { if (n.sleepy > 20) { res.wait = 3; return; } res.pose = 'idle'; R().sleeping = false; say(`${nm()}は めを さました。げんき いっぱい！`); }
   // おなかが すいていても、ごはんが ないときは 1分に1回 おねだりする だけで、ほかの こと（ねる など）を する
   if (n.hunger < 30 && (S.bowl === 'full' || now() - (res.askedAt || 0) > 60000)) {
     const bowl = useList('eat')[0];
+    if (!bowl && goOtherRoom('eat')) return;
     if (!bowl) { res.askedAt = now(); bubble('bubble_dots', 3); say(`${nm()}は おなかが すいている。ごはんざらが ほしいな…`); res.wait = 6; return; }
     if (useFurniture(bowl, () => {
       if (S.bowl === 'full') { res.pose = 'eat'; res.wait = 3; res.job = 'eatbowl'; say(`${nm()}は ごはんを たべている。`); }
@@ -415,21 +436,28 @@ function think() {
   }
   if (n.sleepy >= 70 || R().sleeping) {
     const bed = useList('sleep')[0];
+    if (!bed && goOtherRoom('sleep')) return;
     if (!bed) { bubble('bubble_dots', 3); say(`${nm()}は ねむそう。ねどこが ほしいな…`); res.wait = 8; return; }
-    if (useFurniture(bed, () => { res.pose = 'sleep'; R().sleeping = true; bubble('bubble_zzz', 4); res.wait = 5; say(`${nm()}は ${M[bed.name].label.replace(/（.*$/, '')}で ねている。`); })) return;
+    if (useFurniture(bed, () => { res.pose = 'sleep'; R().sleeping = true; dlog('sleep'); bubble('bubble_zzz', 4); res.wait = 5; say(`${nm()}は ${M[bed.name].label.replace(/（.*$/, '')}で ねている。`); })) return;
   }
   if (n.play >= 70) {
     const toy = pick(useList('play').slice(0, 2));
     if (toy && useFurniture(toy, () => { res.pose = 'catch'; res.wait = 4; n.play = clamp(n.play - 40, 0, 100); say(`${nm()}は ${M[toy.name].label.replace(/（.*$/, '')}で あそんでいる。`); })) return;
   }
   if (n.pet >= 80) { if (goTo((a, b) => b === 7 || a === 7, () => { bubble('bubble_heart', 3); res.pose = 'idle'; res.wait = 5; say(`${nm()}は なでてほしそうに こっちを みている。`); })) return; }
+  const wx = weather(), win = S.furniture.find(f => M[f.name].window && M[f.name].fun);
+  if (wx && wx.fall && win && Math.random() < .3 && doFun(win)) return;
+  if (Math.random() < .15) { const fs_ = S.furniture.filter(f => funOf(f)); if (fs_.length && doFun(pick(fs_))) return; }
   const r = Math.random();
   if (r < .35) { const bl = blockedSet(); let t; for (let i = 0; i < 20 && !t; i++) { const a = Math.floor(rnd(0, 8)), b = Math.floor(rnd(0, 8)); if (!bl.has(a + ',' + b)) t = [a, b]; } if (t && goTo((a, b) => a === t[0] && b === t[1], () => { res.pose = 'idle'; res.wait = rnd(2, 5); })) { say(`${nm()}は のそのそ あるいている。`); return; } }
   if (CH.traits.includes('mischief') && Math.random() < .05 && S.mugDay !== dayKey()) { const desk = S.furniture.find(f => f.name === 'desk_2x1'); if (desk && useFurniture(desk, () => { S.mugDay = dayKey(); S.mugOff = true; res.pose = 'idle'; res.wait = 3; bubble('bubble_surprise', 2); say(`${nm()}が マグカップを おとした！`); })) return; }
   if (CH.traits.includes('climber') && r >= .35 && r < .5) { const f = pick(S.furniture.filter(f => M[f.name].perch && !isWall(f))); if (f && goTo(adjacentTo(f), () => { const z = Math.max(...M[f.name].perch); res.hop = { a0: res.a, b0: res.b, z0: 0, a1: f.a + .5, b1: f.b + .5, z1: z, arc: 10, t: 0, dur: .6, done: () => { res.on = f; res.pose = 'sit'; res.wait = rnd(6, 12); } }; say(`${nm()}は ${M[f.name].label.replace(/（.*$/, '')}の うえに のぼった。`); })) return; }
   if (r < .6) { const sp = useList('relax')[0]; if (sp && useFurniture(sp, () => { res.pose = 'sit'; res.wait = rnd(6, 12); say(`${nm()}は ${M[sp.name].label.replace(/（.*$/, '')}で まるくなっている。`); })) return; }
   if (r < .8 && CH.extras && CH.extras.length) { const x = pick(CH.extras); res.pose = 'extra:' + x.pose; res.wait = 3; say(`${nm()}は ${x.label}。`); return; }
-  res.pose = 'idle'; res.wait = rnd(3, 6); if (Math.random() < .3) bubble('bubble_dots', 2);
+  res.pose = 'idle'; res.wait = rnd(3, 6);
+  const lines = (CH.talk || []).filter(t => t.lv <= R().affection.level);
+  if (lines.length && Math.random() < .35) { const t = pick(lines); say(t.text.replace(/\{name\}/g, nm())); if (t.bubble) bubble(t.bubble, 2); }
+  else if (Math.random() < .3) bubble('bubble_dots', 2);
 }
 function walk(dt) {
   const [ta, tb] = res.path[0], da = ta - res.a, db = tb - res.b, d = Math.hypot(da, db), v = 1.4 * (CH.walk_speed || .6) / .6 * dt * (ui.fast || 1);
@@ -448,8 +476,8 @@ function tickRes(dt) {
 }
 function finishJob() {
   const j = res.job; res.job = null;
-  if (j === 'eatbowl') { applyEffect(cmd('feed').items.find(i => i.action === 'fill_bowl').effect); S.bowl = 'empty'; bubble('bubble_heart', 2); res.pose = 'idle'; say(`${nm()}は ごはんを たべおわった。`); }
-  if (j && j.treat) { const t = j.treat, it = j.item; S.treats = S.treats.filter(x => x !== t); applyEffect(it.effect, CH.traits.includes('foodie') ? 1.5 : it.favorite ? 1.5 : 1); bubble('bubble_heart', 2); res.pose = 'idle'; res.z = 0; res.on = null; say(`${nm()}は ${it.label}を たべた！`); }
+  if (j === 'eatbowl') { applyEffect(cmd('feed').items.find(i => i.action === 'fill_bowl').effect); S.bowl = 'empty'; dlog('eat'); sfx('eat'); bubble('bubble_heart', 2); res.pose = 'idle'; say(`${nm()}は ごはんを たべおわった。`); }
+  if (j && j.treat) { const t = j.treat, it = j.item; S.treats = S.treats.filter(x => x !== t); applyEffect(it.effect, CH.traits.includes('foodie') ? 1.5 : it.favorite ? 1.5 : 1); bubble('bubble_heart', 2); dlog('treat'); sfx('eat'); res.pose = 'idle'; res.z = 0; res.on = null; say(`${nm()}は ${it.label}を たべた！`); }
   save();
 }
 function hopTick(dt) { // simple jump arc used for perches and pounce
@@ -469,27 +497,32 @@ function placeImg(n, f, extra = {}) { // furniture-like (foot + H)
 function build() {
   draws = [];
   const b = band();
-  add({ key: 'room', n: 'room_8x8', x: 0, y: 0, k: -1000 });
   const rm = S.room || START.room;
+  add({ key: 'room', n: rm.base && M[rm.base] ? rm.base : 'room_8x8', x: 0, y: 0, k: -1000 });
   add({ key: 'floor', n: rm.flooring, x: 0, y: 0, k: -999 });
   add({ key: 'walls', n: rm.wallpaper, x: 0, y: 0, k: -998 });
   const sun = sunlight(); if (sun) add({ ...placeImg('sunlight_2x1', sun, { foot: footOf(sun) }), key: 'sun', k: -49, flip: sun.dir === 'left' });
   for (const g of lampGlow()) add({ ...placeImg(g.n, g), key: `lg${g.a},${g.b}`, k: -49 });
-  if (ui.mode === 'edit' && ed.drag) add({ key: 'grid', n: 'grid_overlay_8x8', x: 0, y: 0, k: -60, op: .75 });
   for (const f of S.furniture) {
     if (ui.mode === 'yarn' && f === yr.f) continue;
     let n = f.name;
     if (n === 'food_bowl_1x1' && S.bowl === 'empty') n = 'food_bowl_1x1_empty';
     if (M[n].light && !lampsOn()) n = M[n].states.off.image;
+    if (M[n].grow) { if (!f.grow) f.grow = { stage: 0, prog: 0, last: '' }; n = M[n].grow[clamp(f.grow.stage, 0, M[n].grow.length - 1)]; }
     if (n === 'desk_2x1' && S.mugOff) { if (S.mugDay !== dayKey() && new Date().getHours() >= 5) S.mugOff = false; else n = 'desk_2x1_nomug'; }
     const src = srcOf(n, b), foot = footOf(f), d = placeImg(n, f, { foot });
     add({ ...d, src, key: 'f:' + f.id, k: fkey(f), flip: f.dir === 'left', hit: 'f', ref: f, op: ed.drag && ed.drag.f === f ? .55 : 1 });
   }
+  // きせつの かざり：いちばん はじめに 置いてある 窓の 上の まんなかに つるす
+  const dn = decoNow(), dw = S.furniture.find(f => M[f.name].window), dd = dw && draws.find(x => x.key === 'f:' + dw.id);
+  if (dn && M[dn] && dd) { const ty = winTop(dw.name); add({ key: 'deco', n: dn, x: Math.round(dd.x + M[dw.name].w / 2 - M[dn].top[0]), y: dd.y + ty + 1, k: dd.k + .001 }); }
   for (const d of S.drops) add({ ...placeImg(CMD.coins.drop.image, d), key: 'c:' + d.id, k: d.a + d.b + 1, hit: 'coin', ref: d });
   for (const t of S.treats) add({ ...placeImg(t.name, t), key: 't:' + t.id, k: (t.on ? fkey(t.on) + .03 : t.a + t.b + 1) });
   if (ui.mode === 'edit' && ed.drag) {
     const f = ed.drag.f, ok = fits(f, null), [fa, fb] = footOf(f);
-    if (!isWall(f)) for (let i = 0; i < fa; i++) for (let j = 0; j < fb; j++) add({ ...placeImg(ok ? 'tile_ok_1x1' : 'tile_ng_1x1', { a: f.a + i, b: f.b + j }), key: `tile${i}${j}`, k: -48 });
+    // おやつを おく ときと おなじ 見せかた：おける マスに spot_marker、いま かさなっている マスは きいろ（おけなければ あか）
+    if (!isWall(f)) { for (const [sa, sb] of dragSpots(f)) add({ ...placeImg('spot_marker', { a: sa, b: sb }), key: `sp${sa},${sb}`, k: -47 });
+      for (let i = 0; i < fa; i++) for (let j = 0; j < fb; j++) add({ ...placeImg(ok ? 'tile_ok_1x1' : 'tile_ng_1x1', { a: f.a + i, b: f.b + j }), key: `tile${i}${j}`, k: -46 }); }
     if (ed.drag.isNew) { const d = placeImg(f.name, f, { foot: footOf(f) }); add({ ...d, src: srcOf(f.name, b), key: 'ghost', k: 900, flip: f.dir === 'left', op: .6 }); }
   }
   if (ui.mode === 'treat') {
@@ -499,22 +532,51 @@ function build() {
   }
   if (ui.mode === 'yarn') add({ ...placeImg('yarn_ball_1x1', { a: yr.a - .5, b: yr.b - .5 }), src: srcOf('yarn_ball_1x1', b), key: 'yarn', k: yr.a + yr.b, hit: 'yarn' });
   // resident
-  if (ui.mode !== 'setup') {
+  if (gst) { const gn = poseImg(gst.pose), gm = M[gn], [gx, gy] = P(gst.a, gst.b, 0); add({ key: 'guest', n: gn, src: guestSrc(gn), x: gx - gm.anchor[0], y: gy - gm.anchor[1] + 1, k: gst.a + gst.b + .005, flip: gst.flip }); }
+  if (ui.mode !== 'setup' && here()) {
     const n = poseImg(res.pose), m = M[n], [x, y] = P(res.a, res.b, res.z);
     const k = res.on ? fkey(res.on) + (M[res.on.name].spot === 'in' ? -.02 : .02) : res.a + res.b + .01 + (res.z > 0 ? 2 : 0);
     let dx = 0; if (res.pose === 'eat' && !CH.poses.eat) dx = 0;
     const bob = (res.pose === 'eat' && !CH.poses.eat) ? Math.floor(clock * 2.5) % 2 : 0;
     add({ key: 'res', n, src: resSrc(n), x: x - m.anchor[0] + dx, y: y - m.anchor[1] + 1 + bob, k, flip: res.flip, hit: 'res' });
+    // きせかえ：ポーズの 画像の head（ぼうし・リボン）・face（メガネ）に 小物の at を あわせる
+    for (const [slot, wn] of Object.entries(S.wear.on || {})) {
+      const W_ = M[wn], pt = wn && W_ && m[slot]; if (!pt) continue;
+      const x0 = x - m.anchor[0] + dx, y0 = y - m.anchor[1] + 1 + bob, wx = res.flip ? x0 + (m.w - pt[0]) - (W_.w - W_.at[0]) : x0 + pt[0] - W_.at[0];
+      add({ key: 'wear' + slot, n: wn, src: srcOf(wn), x: Math.round(wx), y: Math.round(y0 + pt[1] - W_.at[1]), k: k + (slot === 'face' ? .0012 : .0011), flip: res.flip });
+    }
     if (res.bubble) { const B = M[res.bubble], bx = res.flip ? m.w - m.bubble_at[0] : m.bubble_at[0]; add({ key: 'bub', n: res.bubble, x: clamp(x - m.anchor[0] + bx, 0, 258 - B.w), y: Math.max(0, y - m.anchor[1] + m.bubble_at[1] - B.h), k: 990 }); }
     if (ui.mode === 'wand' && wd.exc > 0 && wd.phase !== 'result') {
       // excitement shown in the panel; swish lines near the feather when shaking fast
       if (wd.swish > 0) add({ key: 'sw', n: 'fx_swish', x: wd.X - 22, y: wd.Y - 2, k: 995 });
     }
   }
+  const fo = fallOverlay(); if (fo) add({ key: 'fall', n: 'fall', src: fo, x: 0, y: 0, w: 258, h: 216, k: 1500 });
   for (const fx of fxs) add({ key: 'fx' + fx.id, n: fx.n, x: fx.x, y: fx.y - (fx.rise ? (1 - fx.t / fx.dur) * 6 : 0), k: 998 });
   if (ui.mode === 'wand' && wd.phase !== 'result') { const H = IM.toy_wand, [hx, hy] = M.toy_wand.hotspot; add({ key: 'wand', n: 'toy_wand', src: H.src, x: wd.X - hx * 2, y: wd.Y - hy * 2, w: 72, h: 72, k: 2000 }); }
   if (ui.mode === 'pet') { const [hx, hy] = M.hand_pet.hotspot; add({ key: 'hand', n: 'hand_pet', x: pt.X - hx * 2, y: pt.Y - hy * 2, w: 40, h: 40, k: 2000 }); }
   draws.sort((p, q) => p.k - q.k);
+}
+// そとの 雨・ゆき：にわの 上の 空気（地面の ひしがたと 壁の 高さの 六角形）に ふらせる
+const fallMemo = {};
+function fallOverlay() {
+  const wx = weather(); if (!isYard() || !wx || !wx.fall) return null;
+  const snow = wx.fall === 'snow', f = Math.floor(clock * (snow ? 3 : 8)) % 8, k = wx.fall + f; if (fallMemo[k]) return fallMemo[k];
+  const c = document.createElement('canvas'); c.width = 258; c.height = 216; const g = c.getContext('2d');
+  g.beginPath(); [P(0, 0, 80), P(8, 0, 80), P(8, 0, 0), P(8, 8, 0), P(0, 8, 0), P(0, 8, 80)].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip();
+  for (let i = 0; i < (snow ? 70 : 90); i++) {
+    const x0 = (i * 53 + (i * i) % 17) % 258, y0 = (i * 97) % 216;
+    if (snow) { const y = (y0 + f * 3) % 216, x = x0 + ((f + i) % 4 < 2 ? 0 : 1); g.fillStyle = '#FFFFFF'; g.fillRect(x, y, 2, 2); }
+    else { const y = (y0 + f * 27) % 216; g.fillStyle = 'rgba(214,232,250,.85)'; g.fillRect(x0, y, 1, 5); g.fillRect(x0 - 1, y + 5, 1, 1); }
+  }
+  return (fallMemo[k] = c.toDataURL());
+}
+// もようがえで うごかしている 家具が おける マス（その むきで どこかに おける ときに かさなる マスを ぜんぶ）
+function dragSpots(f) {
+  const d = ed.drag; if (d.spots && d.spotsDir === f.dir) return d.spots;
+  const [fa, fb] = footOf(f), g = { ...f }, set = new Set();
+  for (let a = 0; a + fa <= 8; a++) for (let b = 0; b + fb <= 8; b++) { g.a = a; g.b = b; if (fits(g, f)) for (let i = 0; i < fa; i++) for (let j = 0; j < fb; j++) set.add((a + i) + ',' + (b + j)); }
+  d.spotsDir = f.dir; return (d.spots = [...set].map(k => k.split(',').map(Number)));
 }
 function paint() {
   build();
@@ -556,18 +618,26 @@ const fx = (n, x, y, dur = .8, rise = true) => fxs.push({ id: fxid++, n, x, y, t
 // ---------- ui ----------
 const ui = { mode: 'view', cmd: null, hold: false, fast: 1 };
 const ic = (n, cls = '') => `<img class="ic ${cls}" src="${IM[n].src}" alt="">`;
+// ゲージは プログレスバー：わくの 中を 値（0〜100）の ぶんだけ 左から ぬる（ドットに あわせて 1px ずつ）
+const pbar = (v, w, col, cls = '') => `<span class="pbar ${cls}" style="width:${w}px"><i style="width:${clamp(Math.round(v), 0, 100)}%;background:${col}"></i></span>`;
+// わくわく（ねこじゃらし）は 1マス＝1 の かずなので マスの まま
 const gauge = (v, n, col) => `<span class="gauge">${Array.from({ length: n }, (_, i) => `<i style="${i < v ? 'background:' + col : ''}"></i>`).join('')}</span>`;
 // ゲージは data/commands.json の gauges のとおり、どれも「いっぱい＝まんぞく」で見せる（保存する値はそのまま）
 const LOW_COLOR = '#E0453E';
 const gOf = need => CMD.gauges.items.find(g => g.need === need);
 const gVal = g => Math.round(g.invert ? 100 - R().needs[g.need] : R().needs[g.need]);
 const gLow = v => v <= CMD.gauges.low;
+// なつきの アイコン（ハート）。しあわせ（pet）の ゲージは 星に して かぶらないように する
+const AFF_ICON = () => (CMD.affection && CMD.affection.icon) || 'icon_heart';
 // 名前は 4文字ぶんの はばに 固定して、ゲージの 左はしを そろえる（ひくいときは マスだけ 赤。名前の色・「！」は かえない）
-const gBar = (g, n) => { const v = gVal(g); return `<span class="row nw" style="gap:4px"><span class="gl">${esc(g.label)}</span>${gauge(Math.round(v * n / 100), n, gLow(v) ? LOW_COLOR : g.color)}</span>`; };
+const PBW = { 6: 88, 8: 118 }; // むかしの マス 6こ・8こと おなじ はば
+// 01 は せまい 画面でも はみ出さないように、はば 88px を さいだいに して ちぢめる
+const gBar = (g, n) => { const v = gVal(g); return `<span class="row nw" style="gap:4px;flex:1;min-width:0"><span class="gl">${esc(g.label)}</span>${pbar(v, PBW[n] || 88, gLow(v) ? LOW_COLOR : g.color, n === 6 ? 'fl' : '')}</span>`; };
 // ゲージの ウィンドウ：4つの ゲージと、なつき Lv.（ハート）。タップで 04 ステータス
-const hearts = lv => `<span class="hearts">${'♥'.repeat(lv)}<span class="off">${'♥'.repeat(5 - lv)}</span></span>`;
+// なつきの ハートは とどいた Lv. の かずだけ（まだの ぶんの わくは 出さない。10こ より おおければ ♥×Lv.）
+const hearts = lv => `<span class="hearts">${lv <= 10 ? '♥'.repeat(lv) : '♥×' + lv}</span>`;
 const hud = () => `<button class="win hudw" data-act="status" aria-label="ステータス"><div class="hud">${CMD.gauges.items.map(g => `<div class="row">${ic(g.icon, 's')}${gBar(g, 6)}</div>`).join('')}
-  <div class="row" style="grid-column:1/-1">${ic((CH.words && CH.words.icon) || 'icon_paw', 's')}<span class="row nw" style="gap:4px"><span class="gl">なつき</span>${hearts(R().affection.level)}<span>Lv.${R().affection.level}</span></span></div></div></button>`;
+  <div class="row" style="grid-column:1/-1">${ic(AFF_ICON(), 's')}<span class="row nw" style="gap:4px"><span class="gl">なつき</span>${hearts(R().affection.level)}<span>Lv.${R().affection.level}</span></span></div></div></button>`;
 const hhmm = () => { const d = new Date(); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function topBar(left, right) { top_.innerHTML = `<button class="win nw" data-act="status" aria-label="ステータス" style="flex:1 1 auto;min-width:0">${left}</button>${right}`; fitName(); }
 // 名前が 長いときは 文字を 小さくして ウィンドウに おさめる（11px まで。それでも 入らなければ …）
@@ -580,18 +650,31 @@ function fitText(el, max, min1) {
 const fitName = () => fitText(document.getElementById('nm'), 16, 12);
 function renderTop() { // the same on every screen: no mode name, no buttons (MUSE.md 4)
   topBar(`<div class="row t16 nw" style="min-width:0;width:100%">${ic((CH.words && CH.words.icon) || 'icon_paw')}<span class="nw" id="nm" style="flex:1;min-width:0;text-align:left">${esc(nm())}</span></div>`,
-    `<div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw" id="coins">${ic(CMD.coins.icon, 's')}${W().coins}</div></div><div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw">${ic(band() === 'よる' ? 'icon_moon' : 'icon_sun', 's')}${hhmm()}</div></div>`);
+    `<div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw" id="coins">${ic(CMD.coins.icon, 's')}${W().coins}</div></div><div class="win" style="flex:none;padding:0 10px"><div class="row t16 nw">${ic(topIcon(), 's')}${hhmm()}</div></div>`);
 }
 const cmd = id => CMD.commands.find(c => c.id === id);
+const shownCmds = () => CMD.commands.filter(c => !c.hidden); // hidden: true の コマンドは いまは 出さない（しくみは のこす）
 // effect は保存する値の増減。ゲージは見せる向きに直す（pet −15 → しあわせ +15）
 // なつき（affection）は 画面に出さない
 const effPairs = e => Object.entries(e || {}).filter(([k]) => gOf(k)).map(([k, v]) => { const g = gOf(k); if (g && g.invert) v = -v; return [g ? g.label : 'なつき', `${v > 0 ? '+' : '−'}${Math.abs(v)}`]; });
 const effText = e => effPairs(e).map(([l, v]) => `${l} ${v}`).join('・');
 // メニューの1マス：1行目 ふえるもの、2行目 へるもの（赤）。ゲージは アイコン＋数、なつきは 文字
-const effChip = (k, v) => { const g = gOf(k); return `<span class="row nw" style="gap:1px">${g ? ic(g.icon, 'xs') : 'なつき'}${v}</span>`; };
-const effLines = e => { const ps = Object.entries(e || {}).filter(([k]) => gOf(k)).map(([k, v]) => { const g = gOf(k); return [k, g && g.invert ? -v : v]; });
-  const up = ps.filter(([, v]) => v > 0), dn = ps.filter(([, v]) => v < 0), line = (a, cls) => a.length ? `<span class="row t12 nw ${cls}" style="gap:6px;line-height:14px">${a.map(([k, v]) => effChip(k, (v > 0 ? '+' : '−') + Math.abs(v))).join('')}</span>` : '';
-  return line(up, 'sub') + line(dn, 'low'); };
+// メニューの 数：ゲージは その アイコン、なつき（affection）は なつきの アイコン（ハート）。ふえる もの・へる もの（赤）を 1行に ならべる
+const effChip = (k, v, low) => { const g = gOf(k); return `<span class="row nw${low ? ' low' : ''}" style="gap:1px">${ic(g ? g.icon : AFF_ICON(), 'xs')}${v}</span>`; };
+const effLines = e => { const ps = Object.entries(e || {}).filter(([k]) => gOf(k) || k === 'affection').map(([k, v]) => { const g = gOf(k); return [k, g && g.invert ? -v : v]; });
+  const up = ps.filter(([, v]) => v > 0), dn = ps.filter(([, v]) => v < 0);
+  return fitBox(`<span class="row sub" style="gap:6px;line-height:14px">${up.concat(dn).map(([k, v]) => effChip(k, (v > 0 ? '+' : '−') + Math.abs(v), v < 0)).join('')}</span>`, 12, 10); };
+// 入りきらない 文字：まず 小さく（min まで）。それでも 入らなければ ゆっくり よこに スクロールして ぜんぶ 見せる（fitAll）
+const fitBox = (html, max = 16, min = 12) => `<span class="fit" data-max="${max}" data-min="${min}"><span class="mq">${html}</span></span>`;
+function fitAll(root = document) {
+  for (const el of root.querySelectorAll('.fit')) {
+    const mq = el.firstElementChild; if (!mq) continue; const max = +el.dataset.max || 16, min = +el.dataset.min || 12;
+    el.classList.remove('run'); let f = max; el.style.fontSize = f + 'px';
+    while (mq.scrollWidth > el.clientWidth + .5 && f > min) el.style.fontSize = (--f) + 'px';
+    const over = mq.scrollWidth - el.clientWidth;
+    if (over > .5 && el.clientWidth > 0) { el.style.setProperty('--x', -Math.ceil(over) + 'px'); el.style.setProperty('--d', (2.4 + over / 18).toFixed(1) + 's'); el.classList.add('run'); }
+  }
+}
 function itemOff(it) {
   if (it.tired && R().needs.sleepy >= it.tired) return `${nm()}は つかれて ねむそう。ねて げんきに なったら あそべるよ`;
   if (it.price && W().coins < it.price) return short(it.price);
@@ -601,14 +684,14 @@ function itemOff(it) {
 }
 function renderPanel() {
   const m = ui.mode;
-  if (m === 'view') panel.innerHTML = `<div class="win" style="flex:none;height:112px"><div class="cmd">${CMD.commands.map(c => `<button data-cmd="${c.id}">${ic(c.icon)}${esc(c.label)}</button>`).join('')}</div></div>${hud()}`;
+  if (m === 'view') panel.innerHTML = `<div class="win" style="flex:none;height:112px;padding:6px 10px"><div class="cmd${shownCmds().length > 4 ? ' c3' : ''}">${shownCmds().map(c => `<button data-cmd="${c.id}">${ic(c.icon)}${esc(c.label)}</button>`).join('')}</div></div>${hud()}`;
   else if (m === 'menu') {
     const c = cmd(ui.cmd), left = CMD.limits.treat.per_day - R().treatsToday.count;
     const right = c.id === 'feed' ? `<span class="row t12 nw">おやつ あと${left}かい <span class="dots">${[0, 1, 2].map(i => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span></span>`
-      : c.id === 'play' ? `<span class="t12">${gBar(gOf('play'), 8)}</span>` : '';
+      : ''; // あそぶ は たのしい だけで なく いろいろ かわるので、見出しに ゲージは 出さない
     panel.innerHTML = `<div class="win"><div class="hd"><span class="row t12 nw">${ic(c.icon, 's')}${esc(c.label)}</span>${right}</div>
       <div class="grid">${c.items.map(it => `<button data-item="${it.id}" class="${itemOff(it) ? 'off' : ''}"><span class="th">${it.icon ? `<img src="${IM[it.icon].src}" style="width:28px;height:28px" alt="">` : `<img src="${IM[it.image].src}" style="width:${M[it.image].w * 1.1}px" alt="">`}</span>
-        <span style="min-width:0"><span class="row t16 nw" style="gap:6px"><span style="overflow:hidden;text-overflow:ellipsis;min-width:0">${it.favorite ? '<span style="color:#E8726A">♥</span>' : ''}${esc(it.label)}</span>${it.price ? `<span class="row t12 nw sub" style="gap:1px;margin-left:auto;flex:none">${ic(CMD.coins.icon, 'xs')}${it.price}</span>` : ''}</span>${it.effect ? effLines(it.effect) : `<span class="t12 sub nw" style="display:block;line-height:14px">${esc(it.text || '')}</span>`}</span></button>`).join('')}</div>
+        <span style="min-width:0"><span class="row t16 nw" style="gap:6px">${fitBox(esc(it.label), 16, 12)}${it.price ? `<span class="row t12 nw sub" style="gap:1px;margin-left:auto;flex:none">${ic(CMD.coins.icon, 'xs')}${it.price}</span>` : ''}</span>${it.effect ? effLines(it.effect) : `<span class="t12 sub" style="display:block;line-height:14px">${fitBox(esc(it.text || ''), 12, 10)}</span>`}</span></button>`).join('')}</div>
       <div class="back"><button data-act="menu-back">${ic('icon_back', 's')}もどる</button></div></div>`;
   }
   else if (m === 'treat') panel.innerHTML = modePanel('ゆびで おやつを うごかして はなす', 'きいろい マス・キラキラの ところに おける', 'やめる') + hud();
@@ -623,17 +706,20 @@ function renderPanel() {
     else panel.innerHTML = modePanel(`<span id="wexc">わくわく ${gauge(Math.floor(wd.exc), 5, '#F7B23A')}</span>　つかまえた ${wd.catches}/5`, wandTip()) + hud();
   }
   else if (m === 'edit') renderCatalog();
+  else if (m === 'dress') renderDress();
 }
 const modePanel = (t, tip, btn = 'おわる') => `<div class="win" style="flex:none;height:136px;padding:8px 14px"><div class="t16 nw">${t}</div><div class="t12 sub nw" id="mtip" style="margin-top:4px">${tip}</div>
   <button class="win btn" data-act="mode-end" style="margin-top:8px;min-height:44px"><span class="row t16 nw">${ic('icon_close', 's')}${btn}</span></button></div>`;
 function render() { renderTop(); renderPanel(); }
+new MutationObserver(() => fitAll(panel)).observe(panel, { childList: true, subtree: true }); new ResizeObserver(() => fitAll(panel)).observe(panel); if (document.fonts) document.fonts.ready.then(() => fitAll(panel));
 let toastT;
 function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; $('#app').appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 1800); }
 
 // clicks on buttons
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); ui.mode = 'menu'; ui.cmd = c.id; say(`${c.label}：なにを する？`); render(); return; }
+  if (b.dataset.cmd) { const c = cmd(b.dataset.cmd); if (c.action === 'edit') return enterEdit(); if (c.action === 'dress') return enterDress();
+    if (!here() && c.id === 'play') return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`); ui.mode = 'menu'; ui.cmd = c.id; say(`${c.label}：なにを する？`); render(); return; }
   if (b.dataset.item) { const it = cmd(ui.cmd).items.find(x => x.id === b.dataset.item), off = itemOff(it); if (off) return say(off); return doItem(it); }
   const a = b.dataset.act;
   if (a === 'menu-back') { ui.mode = 'view'; say(idleMsg()); render(); }
@@ -647,6 +733,12 @@ document.addEventListener('click', e => {
   if (a === 'tab') { ed.tab = b.dataset.tab; ed.page = 0; renderCatalog(); }
   if (a === 'pg') { ed.page += +b.dataset.d; renderCatalog(); }
   if (a === 'close-ov') closeOv();
+  if (a === 'debug') openDebug();
+  if (a === 'dbg-close') closeDebug();
+  if (a === 'dbg-tab') { dbgTab = b.dataset.k; ov.querySelector('.dbg').scrollTop = 0; openDebug(); ov.querySelector('.dbg').scrollTop = 0; }
+  if (a === 'dbg-step') { const i = ov.querySelector(`[data-dbk="${b.dataset.k}"]`); dbgApply(b.dataset.k, (parseFloat(i && i.value) || 0) + +b.dataset.d); }
+  if (a === 'dbg-set') dbgSet(b.dataset.k, b.dataset.v);
+  if (a === 'dbg-do') dbgDo(b.dataset.k);
   if (a === 'status' && (ui.mode === 'view' || ui.mode === 'menu')) openStatus();
   if (a === 'setup-done') finishSetup();
   if (a === 'avatar') pickSampleAvatar(b.dataset.v);
@@ -657,6 +749,23 @@ document.addEventListener('click', e => {
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
   if (a === 'shoot') shoot();
   if (a === 'share-now') sharePhoto();
+  if (a === 'room-left') goRoom(S.here - 1);
+  if (a === 'room-right') goRoom(S.here + 1);
+  if (a === 'diary') openDiary();
+  if (a === 'snd') toggleSound(b.dataset.k);
+  if (a === 'dress-end') exitDress();
+  if (a === 'away-ok') { closeOv(); greet(); }
+  if (a === 'album-open') openAlbum(+b.dataset.i);
+  if (a === 'album-del') delAlbum(+b.dataset.i);
+  if (a === 'album') openAlbum();
+  if (a === 'cam-frame') { cam.frame = b.dataset.v; camRedraw(); }
+  if (a === 'cam-stamp') { cam.stamp = cam.stamp === b.dataset.v ? null : b.dataset.v; camTools(); }
+  if (a === 'cam-clear') { cam.stamps = []; camRedraw(); }
+  if (a === 'visit-share') shareCard();
+  if (a === 'visit-take') takeCard($('#cardIn') && $('#cardIn').value);
+  if (a === 'visit-sample') takeCard(sampleCard());
+  if (a === 'guestbook') openGuestbook();
+  if (a === 'status-back') openStatus();
 });
 const idleMsg = () => `${nm()}に なにを する？`;
 
@@ -678,6 +787,10 @@ function doItem(it) {
   if (act === 'wand') { wd.item = it; return startWand(); }
   if (act === 'yarn') return startYarn(it);
   if (act === 'photo_save' || act === 'photo_share') return openCamera(act);
+  if (act === 'photo_album') { ui.mode = 'view'; render(); return openAlbum(); }
+  if (act === 'visit_card') { ui.mode = 'view'; render(); return openCard(); }
+  if (act === 'visit_receive') { ui.mode = 'view'; render(); return openReceive(); }
+  if (act === 'guestbook') { ui.mode = 'view'; render(); return openGuestbook(); }
 }
 function endMode() {
   const m = ui.mode;
@@ -691,13 +804,14 @@ function endMode() {
 const ptr = { id: null, x0: 0, y0: 0, t0: 0, moved: false, lp: null, hit: null, hist: [] };
 const pt = { X: 129, Y: 120 };
 box.addEventListener('pointerdown', e => {
-  if (ptr.id !== null || e.target.closest('#pop')) return; // the rotate/delete buttons handle their own taps
+  if (ptr.id !== null || e.target.closest('#pop') || e.target.closest('.roomsw')) return; // the rotate/delete buttons handle their own taps
   ptr.id = e.pointerId; box.setPointerCapture(e.pointerId);
   const [X, Y] = toDots(e); Object.assign(ptr, { x0: e.clientX, y0: e.clientY, t0: now(), moved: false, X0: X, Y0: Y, hist: [[now(), X, Y]] });
   const m = ui.mode;
   if (m === 'view' || m === 'menu') {
     ptr.coin = hitTest(X, Y, 'coin', 3);
     ptr.hit = ptr.coin ? null : hitTest(X, Y, 'res');
+    ptr.furn = ptr.coin || ptr.hit ? null : hitTest(X, Y, 'f');
   } else if (m === 'edit') editDown(X, Y);
   else if (m === 'treat') treatMove(X, Y);
   else if (m === 'pet') { pt.X = X; pt.Y = Y; }
@@ -721,11 +835,12 @@ function upHandler(e) {
   if (ptr.lp) { clearTimeout(ptr.lp); ptr.lp = null; }
   if ((m === 'view' || m === 'menu') && tap && ptr.coin && e.type === 'pointerup') pickCoin(ptr.coin.ref);
   else if ((m === 'view' || m === 'menu') && tap && ptr.hit && !ptr.used && e.type === 'pointerup') petTap('pon');
+  else if ((m === 'view' || m === 'menu') && tap && ptr.furn && e.type === 'pointerup') furnTap(ptr.furn.ref);
   else if (m === 'edit') editUp(X, Y, tap, e.type === 'pointercancel');
   else if (m === 'treat' && e.type === 'pointerup') treatUp(X, Y);
   else if (m === 'pet' && tap && hitTest(X, Y, 'res')) petTap('pon');
   else if (m === 'yarn' && ptr.hit && e.type === 'pointerup') yarnFlick();
-  ptr.id = null; ptr.hit = null; ptr.coin = null; ptr.used = false;
+  ptr.id = null; ptr.hit = null; ptr.coin = null; ptr.furn = null; ptr.used = false;
 }
 box.addEventListener('pointerup', upHandler);
 box.addEventListener('pointercancel', upHandler);
@@ -738,8 +853,9 @@ function petTap(kind) {
   if (res.pose === 'sleep') { say(`${nm()}は ねたまま しっぽを うごかした。`); return; }
   const pd = R().petsToday || (R().petsToday = { date: dayKey(), count: 0 }); if (pd.date !== dayKey()) Object.assign(pd, { date: dayKey(), count: 0 });
   const e = { ...cmd('play').items.find(i => i.action === 'pet').effect }; if (pd.count++ >= 20) delete e.affection; applyEffect(e);
-  res.pose = 'happy'; res.wait = 1.5; res.path = []; bubble('bubble_heart', 1.5);
-  say(kind === 'tail' ? `${nm()}は しっぽを さわられて いやそう。` : `なでなで… ${nm()}は めを ほそめている。`);
+  res.pose = 'happy'; res.wait = 1.5; res.path = []; bubble('bubble_heart', 1.5); dlog('pet'); sfx(kind === 'tail' ? 'mew' : 'purr');
+  const rub = kind !== 'tail' && R().affection.level >= 5 && Math.random() < .3;
+  say(kind === 'tail' ? `${nm()}は しっぽを さわられて いやそう。` : rub ? `${nm()}が すりすり して きた。` : `なでなで… ${nm()}は めを ほそめている。`);
   renderPanel(); save();
 }
 function walkAway() { const [a, b] = tileOf(res.a, res.b); goTo((x, y) => Math.abs(x - a) + Math.abs(y - b) >= 2, () => { res.pose = 'idle'; res.wait = 4; }); }
@@ -849,7 +965,7 @@ function tickWand(dt) {
       res.pose = 'pounce'; res.hop = { a0: res.a, b0: res.b, z0: 0, a1: T.a, b1: T.b, z1: 0, arc: 16, t: 0, dur: .5, done: () => {
         const moved = Math.hypot(wd.X - sx, wd.Y - sy);
         if (moved > 20) { wd.misses++; wd.miss3++; wd.exc = 3; res.pose = 'idle'; say('すかっ！ わくわくが のこって、すぐ また ねらう'); if (wd.miss3 >= 3) { wd.phase = 'sulk'; wd.sulk = 2.5; wd.miss3 = 0; bubble('bubble_angry', 2); say(`${nm()}は すねて ぷいっと した。`); renderPanel(); return; } }
-        else { wd.catches++; earn(CMD.coins.wand_catch); wd.miss3 = 0; wd.exc = 2; res.pose = 'catch'; const [x, y] = P(res.a, res.b, 14); fx('fx_impact', x - 8 + (res.flip ? -8 : 8), y - 10, .6, false); say(`つかまえた！ ${nm()}は ごきげん。`); }
+        else { wd.catches++; dlog('wand'); earn(CMD.coins.wand_catch); wd.miss3 = 0; wd.exc = 2; res.pose = 'catch'; const [x, y] = P(res.a, res.b, 14); fx('fx_impact', x - 8 + (res.flip ? -8 : 8), y - 10, .6, false); say(`つかまえた！ ${nm()}は ごきげん。`); }
         wd.phase = 'land'; wd.landT = .9; renderPanel();
       } };
       say(`いまだ！ ${nm()}が とびかかった！`);
@@ -891,14 +1007,14 @@ function tickYarn(dt) {
 function endYarn() {
   const t = [Math.floor(yr.a), Math.floor(yr.b)], f = yr.f, old = { a: f.a, b: f.b }; f.a = t[0]; f.b = t[1];
   if (!fits(f, null)) Object.assign(f, old);
-  if (yr.flicked) applyEffect(cmd('play').items.find(i => i.action === 'yarn').effect);
+  if (yr.flicked) { applyEffect(cmd('play').items.find(i => i.action === 'yarn').effect); dlog('yarn'); }
   yr.f = null;
 }
 
 // ---------- edit (もようがえ) ----------
 const ed = { snap: null, drag: null, sel: null, tab: 'all', page: 0, from: null };
 const catalogItems = () => Object.entries(M).filter(([n, m]) => (m.kind === 'furniture' || m.kind === 'wall')).map(([n]) => n);
-const roomItems = () => Object.entries(M).filter(([n, m]) => m.kind === 'wallpaper').concat(Object.entries(M).filter(([n, m]) => m.kind === 'flooring')).map(([n]) => n);
+const roomItems = () => Object.entries(M).filter(([n, m]) => m.kind === 'wallpaper').concat(Object.entries(M).filter(([n, m]) => m.kind === 'flooring')).map(([n]) => n).filter(n => placeOk(n, isYard()));
 const roomSlot = n => M[n].kind === 'wallpaper' ? 'wallpaper' : 'flooring';
 function applyRoom(n) {
   const k = roomSlot(n); if (S.room[k] === n) return;
@@ -935,7 +1051,7 @@ function slotHtml(n) {
     return `<div class="slot${used ? ' used' : ''}" data-n="${n}">${used ? '<span class="price row nw">つかってる</span>' : ''}<span class="sw">${sw}</span><div class="nm nw" style="font-size:10px">${on ? 'アバターの いろ' : 'もとの いろ'}</div></div>`;
   }
   const rm = isRoomKind(n), used = rm && S.room[roomSlot(n)] === n, th = rm ? M[n].thumb : n;
-  return `<div class="slot${used ? ' used' : ''}" data-n="${n}">${used ? '<span class="price row nw">つかってる</span>' : ''}<img src="${srcOf(th)}" style="height:${rm ? 22 : Math.min(30, M[th].h * .6)}px${rm ? ';top:13px' : ''}" alt=""><div class="nm nw">${esc(shortLabel(n).replace(/^.*：/, ''))}</div></div>`;
+  return `<div class="slot${used ? ' used' : ''}" data-n="${n}">${used ? '<span class="price row nw">つかってる</span>' : ''}<img src="${srcOf(th)}" style="height:${rm ? 22 : Math.min(30, M[th].h * .6)}px${rm ? ';top:13px' : ''}" alt=""><div class="nm">${fitBox(esc(shortLabel(n).replace(/^.*：/, '')), 11, 9)}</div></div>`;
 }
 // 「アバターの いろ」に したときの 3色（いまは もとの いろでも 見本に 出す）
 const paletteNow = () => { const t = S.room.tint; S.room.tint = true; tintMemo.k = null; const v = curTint(); S.room.tint = t; tintMemo.k = null; return v; };
@@ -1048,7 +1164,7 @@ function rotateSel() {
   const f = ed.sel; if (!f) return; const a0 = f.a, b0 = f.b;
   if (isWall(f)) { // 壁かけの「まわす」は 反対の壁へ うつす
     const d0 = f.dir, z0 = f.z; f.dir = d0 === 'left' ? 'right' : 'left'; f.a = b0; f.b = a0;
-    if (!fits(f, null)) { Object.assign(f, { a: a0, b: b0, dir: d0, z: z0 }); say('むこうの かべには おけないよ'); } placePop(); return;
+    if (!fits(f, null)) { Object.assign(f, { a: a0, b: b0, dir: d0, z: z0 }); say(isYard() ? 'そとは いえの かべ だけに かけられるよ' : 'むこうの かべには おけないよ'); } placePop(); return;
   }
   f.dir = f.dir === 'left' ? 'right' : 'left';
   const near = [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1]].find(([da, db]) => { f.a = a0 + da; f.b = b0 + db; return fits(f, null); });
@@ -1060,18 +1176,21 @@ function deleteSel() { const f = ed.sel; if (!f) return; S.furniture = S.furnitu
 // ---------- overlays: 04 status, 05 setup, camera ----------
 function openOv(html, cls = '') { ov.className = 'on ' + cls; ov.innerHTML = html; }
 function closeOv() { ov.className = ''; ov.innerHTML = ''; if (ui.mode === 'camera') { ui.mode = 'view'; render(); } }
+const STW = 128; // 04 の ゲージの はば（なつき Lv. の 文字が 入るように 5本 そろえる）
 function openStatus() {
   const n = R().needs, a = R().affection, v = (CH.variants || []).find(x => x.id === R().variant);
-  const bar = g => { const p = gVal(g), low = gLow(p), c = low ? LOW_COLOR : g.color; return `<div class="row t16" style="justify-content:space-between;gap:6px">${ic(g.icon)}<span style="flex:1" class="nw">${esc(g.label)}</span><span class="gauge stbar">${Array.from({ length: 10 }, (_, j) => `<i style="${j < Math.round(p / 10) ? 'background:' + c : ''}"></i>`).join('')}</span><span class="t12" style="width:34px;text-align:right">${p}%</span></div>`; };
+  const bar = g => { const p = gVal(g), low = gLow(p), c = low ? LOW_COLOR : g.color; return `<div class="row t16" style="justify-content:space-between;gap:6px">${ic(g.icon)}<span style="flex:1" class="nw">${esc(g.label)}</span>${pbar(p, STW, c, 'big')}<span class="t12" style="width:34px;text-align:right">${p}%</span></div>`; };
   const mood = n.hunger < 30 ? 'おなかが すいている。「ごはん」を あげよう' : n.sleepy >= 70 ? 'ねむたい きぶん。そっと しておこう' : n.play >= 70 ? 'いまは あそびたい きぶん。<br>「あそぶ」で ねこじゃらしを ふってあげよう！' : n.pet >= 80 ? 'なでてほしい きぶん' : 'のんびり した きぶん';
   const face = poseImg('idle');
-  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%">
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:auto">
     <div class="row" style="gap:14px"><div style="width:76px;height:60px;background:#F2E0BC;border:2px solid #C9A57A;overflow:hidden;flex:none;position:relative"><img src="${resSrc(face)}" style="position:absolute;left:4px;top:4px;width:68px;height:52px;image-rendering:pixelated" alt=""></div>
-    <div style="min-width:0"><div class="t24 nw" id="stName">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div><div class="t12 nw">なつき Lv.${a.level} <span style="color:#E8726A">${'♥'.repeat(a.level)}${'♡'.repeat(5 - a.level)}</span></div></div></div>
+    <div style="min-width:0"><div class="t24 nw" id="stName">${esc(nm())}</div><div class="t12 sub nw">${esc(CH.species)}・${esc(v ? v.label : '')}</div></div></div>
     <div style="border-top:2px dashed #C9A57A"></div>
     ${CMD.gauges.items.map(bar).join('')}
-    <div class="t12 sub">どれも いっぱいほど まんぞく。へって あかく なったら おせわしよう</div>
-    <div class="win dark t12" style="padding:8px 12px">${mood}</div>
+    <div class="win mood t12" style="padding:8px 12px">${mood}</div>
+    ${affBlock()}
+    <div class="row" style="gap:6px"><button class="win btn" data-act="diary" style="flex:1"><span class="row t12 nw">${ic('icon_diary', 's')}にっき</span></button>${['sound', 'bgm'].map(k => `<button class="win btn${S.settings[k] ? ' hot' : ''}" data-act="snd" data-k="${k}" aria-pressed="${!!S.settings[k]}" style="flex:1"><span class="row t12 nw">${ic(S.settings[k] ? 'icon_sound' : 'icon_mute', 's')}${k === 'sound' ? 'おと' : 'BGM'}</span></button>`).join('')}</div>
+    <button class="win btn" data-act="debug"><span class="row t12 nw">デバッグ（しさくばん だけ）</span></button>
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button>
     <div class="t12 sub nw" style="text-align:right">${esc(spaceName())}　へやID ${esc(S.roomId)}</div></div>`);
   fitText(document.getElementById('stName'), 24, 14);
@@ -1095,18 +1214,50 @@ function pickSampleAvatar(id) {
   R().name = v.name; setupRoom(); res.a = 3.5; res.b = 3.5; showSetup();
 }
 function finishSetup() { S.setupDone = true; W().dailyDate = dayKey(); closeOv(); ui.mode = 'view'; document.title = spaceName(); save(); const t = themeMsg(); say(`${nm()}が ひっこしてきた！${t ? ' ' + t : ''}`); render(); }
-// camera
-let camAct = null, photoUrl = null;
+// camera（しゃしん：かざりの わく・スタンプ・日づけ。とったら アルバムに のこる）
+let camAct = null, photoUrl = null, camBase = null;
+const cam = { frame: 'none', stamp: null, stamps: [] };
+const FRAMES = [['none', 'なし'], ['wood', 'き'], ['flower', 'はな'], ['star', 'ほし']], STAMPS = ['icon_heart', 'icon_star', 'icon_paw', 'bubble_note'];
 function openCamera(act) {
-  camAct = act; ui.mode = 'camera';
+  camAct = act; ui.mode = 'camera'; Object.assign(cam, { frame: 'none', stamp: null, stamps: [] });
   openOv(`<div class="t12" style="text-align:center;color:#FFF4DC">しゃしん：${act === 'photo_save' ? 'ほぞん' : 'シェア'}</div>
-    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><img id="camPrev" style="max-width:100%;max-height:100%;image-rendering:pixelated" alt=""></div>
-    <div class="t12" style="text-align:center;color:#E8C48E">ボタンや ゲージは うつらない</div>
+    <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><img id="camPrev" style="max-width:100%;max-height:100%;image-rendering:pixelated;touch-action:none" alt=""></div>
+    <div id="camTools"></div>
     <div class="row" style="justify-content:space-between;padding:0 10px"><button data-act="close-ov" class="row t16" style="color:#FFF4DC;min-height:44px">${ic('icon_close', 's')}やめる</button>
     <button data-act="shoot" aria-label="シャッター" style="width:72px;height:72px;border-radius:50%;background:#FFF4DC;border:5px solid #3A2820;box-shadow:inset 0 0 0 5px #F08F76"></button><span style="width:80px"></span></div>`, 'photo');
-  snapshot().then(u => { const i = $('#camPrev'); if (i) i.src = u; });
+  camTools();
+  snapshot(true).then(c => { camBase = c; camRedraw(); });
+  $('#camPrev').addEventListener('pointerdown', e => { // スタンプを えらんで いたら、タップした ところに おす
+    if (!cam.stamp) return; const r = e.target.getBoundingClientRect(); cam.stamps.push({ n: cam.stamp, x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }); camRedraw();
+  });
 }
-async function snapshot() {
+function camTools() {
+  const el = $('#camTools'); if (!el) return;
+  el.innerHTML = `<div class="row" style="gap:4px;justify-content:center;flex-wrap:wrap"><span class="t12" style="color:#E8C48E">わく</span>${FRAMES.map(([k, l]) => `<button class="chip${cam.frame === k ? ' on' : ''}" data-act="cam-frame" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:4px;justify-content:center;margin-top:4px"><span class="t12" style="color:#E8C48E">スタンプ</span>${STAMPS.map(n => `<button class="chip${cam.stamp === n ? ' on' : ''}" data-act="cam-stamp" data-v="${n}" aria-label="スタンプ"><img src="${IM[n].src}" style="height:16px;image-rendering:pixelated;vertical-align:middle" alt=""></button>`).join('')}<button class="chip" data-act="cam-clear">けす</button></div>
+    <div class="t12" style="text-align:center;color:#E8C48E;margin-top:2px">${cam.stamp ? 'しゃしんを タップすると スタンプを おせる' : 'ボタンや ゲージは うつらない'}</div>`;
+}
+function camRedraw() { if (!camBase) return; const u = compose(camBase); const i = $('#camPrev'); if (i) i.src = u; camTools(); }
+// わく（ドットの もよう）と スタンプを かさねる
+function compose(base) {
+  const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0);
+  const W = c.width, H = c.height - 40, px = (X, Y, col, s = 2) => { x.fillStyle = col; x.fillRect(X, Y, s, s); };
+  if (cam.frame !== 'none') {
+    const B = 16, F = { wood: ['#C98E58', '#8E5E3A'], flower: ['#FFF2D6', '#E8C48E'], star: ['#3A2C4E', '#6E5C8E'] }[cam.frame];
+    x.fillStyle = F[0]; x.fillRect(0, 0, W, B); x.fillRect(0, H - B, W, B); x.fillRect(0, 0, B, H); x.fillRect(W - B, 0, B, H);
+    x.fillStyle = F[1]; x.fillRect(B - 2, B - 2, W - 2 * B + 4, 2); x.fillRect(B - 2, H - B, W - 2 * B + 4, 2); x.fillRect(B - 2, B - 2, 2, H - 2 * B + 4); x.fillRect(W - B, B - 2, 2, H - 2 * B + 4);
+    const deco = (X, Y) => {
+      if (cam.frame === 'wood') { px(X, Y, '#8E5E3A', 4); px(X, Y, '#E3B57E'); }
+      if (cam.frame === 'flower') { [[0, -3], [3, 0], [0, 3], [-3, 0]].forEach(([a, b]) => px(X + a * 2 - 2, Y + b * 2 - 2, '#F2A7A0', 4)); px(X - 2, Y - 2, '#F7D06A', 4); }
+      if (cam.frame === 'star') { px(X - 1, Y - 5, '#F7D06A', 2); px(X - 5, Y - 1, '#F7D06A', 2); px(X + 3, Y - 1, '#F7D06A', 2); px(X - 1, Y + 3, '#F7D06A', 2); px(X - 3, Y - 3, '#FFF1B8', 6); }
+    };
+    for (let X = 24; X < W - 16; X += 48) { deco(X, 8); deco(X, H - 8); }
+    for (let Y = 56; Y < H - 40; Y += 48) { deco(8, Y); deco(W - 8, Y); }
+  }
+  for (const st of cam.stamps) { const el = IM[st.n].el, w = el.naturalWidth * 2, h = el.naturalHeight * 2; x.drawImage(el, Math.round(st.x * c.width - w / 2), Math.round(st.y * c.height - h / 2), w, h); }
+  return c.toDataURL('image/png');
+}
+async function snapshot(asCanvas) {
   const c = document.createElement('canvas'); c.width = 516; c.height = 432 + 40; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#F2E0BC'; x.fillRect(0, 0, c.width, c.height);
   x.filter = `brightness(${brightness()})`;
@@ -1116,16 +1267,17 @@ async function snapshot() {
     const w = (d.w || M[d.n].w) * 2, h = (d.h || M[d.n].h) * 2;
     x.save(); x.globalAlpha = d.op ?? 1; if (d.flip) { x.translate(d.x * 2 + w, d.y * 2); x.scale(-1, 1); x.drawImage(el, 0, 0, w, h); } else x.drawImage(el, d.x * 2, d.y * 2, w, h); x.restore();
   }
-  x.filter = 'none'; x.fillStyle = '#3A2820'; x.font = '20px Dot'; const d = new Date();
-  x.fillText(`${spaceName()}　${d.getMonth() + 1}/${d.getDate()} ${band()} ${hhmm()}`, 16, 432 + 28);
-  return c.toDataURL('image/png');
+  x.filter = 'none'; x.fillStyle = '#3A2820'; x.font = '20px Dot'; const d = new Date(), wx = weather();
+  x.fillText(`${spaceName()}　${d.getMonth() + 1}/${d.getDate()} ${band()}${wx && wx.id !== 'sunny' ? '・' + wx.label : ''} ${hhmm()}`, 16, 432 + 28);
+  return asCanvas ? c : c.toDataURL('image/png');
 }
 async function shoot() {
-  photoUrl = await snapshot();
+  photoUrl = camBase ? compose(camBase) : await snapshot(); sfx('shutter');
   if (W().photoDate !== dayKey()) { W().photoDate = dayKey(); earn(CMD.coins.photo.amount, 'きょう はじめての しゃしん！'); }
+  addAlbum(photoUrl); dlog('photo');
   const share = camAct === 'photo_share';
   openOv(`<div class="card"><img src="${photoUrl}" alt="しゃしん"></div>
-    <div class="win t12">${share ? 'シェアの がめんを ひらきます。ひらかないときは しゃしんを ながおしして ほぞんしてね' : 'しゃしんを ながおしして ほぞんしてね（しさくばんは ダウンロードできない ばあいが あります）'}</div>
+    <div class="win t12">${share ? 'シェアの がめんを ひらきます。ひらかないときは しゃしんを ながおしして ほぞんしてね' : 'しゃしんを ながおしして ほぞんしてね（しさくばんは ダウンロードできない ばあいが あります）'}。アルバムにも のこしたよ</div>
     <div class="row" style="gap:8px">${share ? `<button class="win hot btn" data-act="share-now"><span class="row t16">${ic('icon_share', 's')}シェア</span></button>` : `<a class="win hot btn" href="${photoUrl}" download="${esc(spaceName())}.png" style="text-decoration:none;color:#fff"><span class="row t16">${ic('icon_save', 's')}ほぞん</span></a>`}
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`, 'photo');
   if (share) sharePhoto();
@@ -1134,6 +1286,502 @@ async function sharePhoto() {
   try { const b = await (await fetch(photoUrl)).blob(); const file = new File([b], 'room.png', { type: 'image/png' }); await navigator.share({ files: [file], title: spaceName() }); }
   catch (e) { toast('この がめんでは シェアできない'); }
 }
+
+// ---------- 天気と きせつ（data/seasons.json）：天気は 1日ごとに きまる（日づけと へやIDで くじ。おなじ日は おなじ 天気） ----------
+let wxOverride = null, monthOverride = null; const wxMemo = { k: null, v: null };
+const monthNow = () => monthOverride || new Date(now() - 4 * 3600e3).getMonth() + 1;
+const hashStr = t => { let h = 2166136261; for (const c of String(t)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+function weather() {
+  if (!SEA || !S) return null;
+  const k = dayKey() + '|' + monthNow() + '|' + wxOverride; if (wxMemo.k === k) return wxMemo.v;
+  let id = wxOverride;
+  if (!id) { const mo = SEA.months[monthNow()] || {}, ch = SEA.chance[mo.season] || { sunny: 100 }; let r = hashStr(dayKey() + S.roomId) % 100; id = 'sunny'; for (const [w, v] of Object.entries(ch)) { if (r < v) { id = w; break; } r -= v; } }
+  wxMemo.k = k; wxMemo.v = SEA.weather.find(w => w.id === id) || SEA.weather[0]; return wxMemo.v;
+}
+const decoNow = () => SEA && (SEA.months[monthNow()] || {}).deco;
+const topIcon = () => { const wx = weather(); return wx && wx.id !== 'sunny' ? wx.icon : band() === 'よる' ? 'icon_moon' : 'icon_sun'; };
+const winTops = {};
+function winTop(n) { if (winTops[n] !== undefined) return winTops[n]; const I = IM[n], m = M[n], cx = Math.floor(m.w / 2); let y = 0; if (I && I.mask) while (y < m.h && !I.mask[y * m.w + cx]) y++; return (winTops[n] = y); }
+
+// ---------- にっき（S.diary：日ごとの できごとの かず。14日ぶん） ----------
+const DIARY_DAYS = 14;
+const dkDate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+function dlog(k, v) {
+  if (!S || !S.diary) return; const D = S.diary, t = dayKey(), day = D[t] || (D[t] = {});
+  const wx = weather(); if (wx && !day.wx) day.wx = wx.id;
+  if (v === undefined) day[k] = (day[k] || 0) + 1; else { const a = Array.isArray(day[k]) ? day[k] : (day[k] = []); if (!a.includes(v)) a.push(v); }
+  const ks = Object.keys(D).sort((p, q) => dkDate(p) - dkDate(q)); while (ks.length > DIARY_DAYS) delete D[ks.shift()];
+}
+const DIARY_WORDS = { eat: n => `ごはんを ${n}かい たべた`, treat: n => `おやつを ${n}こ もらった`, pet: n => `${n}かい なでてもらった`, wand: n => `ねこじゃらしを ${n}かい つかまえた`, yarn: () => 'けいとだまで あそんだ', sleep: n => `${n}かい ねた`, photo: () => 'しゃしんを とってもらった', water: () => 'はなに みずを もらった', bloom: () => 'はなが さいた！', pick: () => 'はなを つんだ' };
+function diaryLine(k) {
+  const d = S.diary[k]; if (!d) return '';
+  const out = [];
+  for (const [key, f] of Object.entries(DIARY_WORDS)) if (d[key]) out.push(f(d[key]));
+  for (const fk of Array.isArray(d.fun) ? d.fun : []) { const fu = CH.fun && CH.fun[fk]; if (fu && fu.diary) out.push(fu.diary); }
+  if (Array.isArray(d.wear) && d.wear.length) out.push(`${d.wear.map(n => M[n] ? M[n].label : n).join('・')}を つけた`);
+  if (Array.isArray(d.visit) && d.visit.length) out.push(`${d.visit.join('・')}が あそびに きた`);
+  if (Array.isArray(d.level) && d.level.length) out.push(`なつき Lv.${Math.max(...d.level)} に なった`);
+  const wx = SEA && d.wx && SEA.weather.find(w => w.id === d.wx);
+  return (wx ? wx.label + '。' : '') + (out.length ? `${nm()}は ` + out.join('、') + '。' : 'のんびり すごした。');
+}
+const WDAY = ['にち', 'げつ', 'か', 'すい', 'もく', 'きん', 'ど'];
+function openDiary() {
+  const ks = Object.keys(S.diary).sort((p, q) => dkDate(q) - dkDate(p)).slice(0, 7);
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%;overflow:auto"><div class="row t16 nw">${ic('icon_diary', 's')}${esc(nm())}の にっき</div>
+   ${ks.length ? ks.map(k => { const d = dkDate(k); return `<div style="border-top:2px dashed #C9A57A;padding-top:6px"><div class="t12 sub">${d.getMonth() + 1}/${d.getDate()}（${WDAY[d.getDay()]}）${k === dayKey() ? ' きょう' : ''}</div><div class="t12">${esc(diaryLine(k))}</div></div>`; }).join('') : '<div class="t12 sub">まだ なにも かいてないよ</div>'}
+   <div class="row" style="gap:6px"><button class="win btn" data-act="status-back" style="flex:1"><span class="row t16">${ic('icon_back', 's')}もどる</span></button><button class="win btn" data-act="close-ov" style="flex:1"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div></div>`);
+}
+// るすの あいだ：30分 いじょう あいて ひらいたら「おかえり！」
+function openAway() {
+  const a = awayInfo, h = Math.floor(a.min / 60), mi = Math.round(a.min % 60), lines = [];
+  lines.push(h >= 24 ? `${Math.floor(h / 24)}にち ぶり だね` : h ? `${h}じかん${mi ? mi + 'ふん' : ''} ぶり だね` : `${mi}ふん ぶり だね`);
+  if (a.slept >= 5) lines.push(`${nm()}は ${a.slept}ふん くらい ねていた`);
+  if (a.drops > 0) lines.push(`コインが ${a.drops}こ おちている`);
+  if (R().needs.hunger < 35) lines.push(`${nm()}は おなかが すいている みたい`);
+  const wx = weather(); if (wx) lines.push(`きょうの てんきは ${wx.label}`);
+  const y = a.lastDay && a.lastDay !== dayKey() && S.diary[a.lastDay] ? diaryLine(a.lastDay) : '';
+  ui.mode = 'away';
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px"><div class="t24 nw">おかえり！</div>
+    <div class="t16">${lines.map(esc).join('<br>')}</div>
+    ${y ? `<div class="win dark t12" style="padding:8px 12px">${ic('icon_diary', 'xs')} まえの ひの にっき：${esc(y)}</div>` : ''}
+    <button class="win hot btn" data-act="away-ok"><span class="t16">▶ ただいま</span></button></div>`, 'light');
+}
+// なつき Lv.4 から：おかえりの あいさつに よってくる
+function greet() {
+  ui.mode = 'view'; render();
+  if (R().affection.level < 4 || !here()) return;
+  if (res.pose === 'sleep') return say(`${nm()}は ねている。そっと しておこう`);
+  res.path = []; res.job = null; res.on = null; res.z = 0; say(`${nm()}が かけよって きた！`);
+  goTo((a, b) => b === 7 && a >= 3 && a <= 4 || a === 7 && b >= 3 && b <= 4, () => { res.pose = 'happy'; res.wait = 3; bubble('bubble_heart', 3); sfx('mew'); say(`${nm()}が「おかえり」って よってきた！`); });
+}
+
+// ---------- なつき（data/commands.json の affection） ----------
+function levelUp(lv) {
+  const L = ((CMD.affection && CMD.affection.levels) || []).find(x => x.lv === lv);
+  const [x, y] = P(res.a, res.b, 30); [-10, 0, 10].forEach((d, i) => fx('fx_sparkle', x - 4 + d, y - 10 - i * 3, 1.2));
+  bubble('bubble_heart', 3); sfx('level'); dlog('level', lv);
+  say(`なつき Lv.${lv} に なった！${L && L.unlock ? ' ' + L.unlock : ''}`);
+  if (lv >= unlockLv() && openRooms()) toast('となりの へやが つかえるように なった！');
+  renderPanel();
+}
+function affBlock() {
+  const a = R().affection, st = AFF_STEP(), max = AFF_MAX(), p = a.level >= max ? st : a.points - (a.level - 1) * st, L = (CMD.affection && CMD.affection.levels) || [];
+  // ゲージと おなじ ならび：ハート・「なつき Lv.3」・プログレスバー（いまの Lv. の 中の すすみぐあい）・％
+  const pc = Math.round(p / st * 100);
+  return `<div style="border-top:2px dashed #C9A57A;padding-top:6px"><div class="row t16" style="justify-content:space-between;gap:6px" id="affRow">${ic(AFF_ICON())}<span style="flex:1;min-width:0">${fitBox(`なつき Lv.${a.level}`, 16, 12)}</span>${pbar(pc, STW, '#E8726A', 'big')}<span class="t12" style="width:34px;text-align:right">${pc}%</span></div>
+    <div class="t12 sub">${a.level < max ? `つぎの Lv.まで あと ${st - p}` : 'なつき さいこう！'}</div>
+    ${L.filter(l => l.unlock).map(l => `<div class="t12 ${l.lv <= a.level ? '' : 'sub'}">${l.lv <= a.level ? '✓' : '・'} Lv.${l.lv} ${esc(l.unlock)}</div>`).join('')}</div>`;
+}
+
+// ---------- そと・へや・となりの へや（S.rooms は 左から ならぶ。0 は そと。S.here・住人の roomNo は ばんごう） ----------
+const unlockLv = () => (CMD.rooms && CMD.rooms.unlock_level) || 2;
+const YARD = () => START.yard || { name: 'そと', room: { base: 'yard_8x8', wallpaper: 'exterior_siding_8x8', flooring: 'flooring_grass_8x8' }, furniture: [] };
+const isYard = (i = S.here) => !!(S.rooms && S.rooms[i] && S.rooms[i].kind === 'yard');
+const here = () => (R().roomNo ?? S.here) === S.here;
+const roomName = i => (S.rooms[i] && S.rooms[i].name) || (isYard(i) ? 'そと' : 'へや');
+function syncRoom() { if (!S || !Array.isArray(S.rooms)) return; const r = S.rooms[S.here]; if (r) Object.assign(r, { room: S.room, furniture: S.furniture, drops: S.drops, treats: S.treats }); }
+// かべがみ・床が リストに ない（そとでは where が out・both で ない）ときは いつもの もの（なまえは parked に とっておく）
+function fixLook(rm, yard) {
+  const def = yard ? YARD().room : START.room; if (yard) rm.base = def.base;
+  for (const k of ['wallpaper', 'flooring']) { const pk = rm.parked || {}; if (pk[k] && placeOk(pk[k], yard)) { rm[k] = pk[k]; delete pk[k]; } if (!placeOk(rm[k], yard)) { if (M[rm[k]]) { if (!yard) pk[k] = rm[k]; } else pk[k] = rm[k]; rm[k] = def[k]; } if (Object.keys(pk).length) rm.parked = pk; else delete rm.parked; }
+}
+// 床・かべの where：なし＝へやだけ、out＝そとだけ、both＝どちらも
+const placeOk = (n, yard) => { const m = M[n]; if (!m) return false; const w = m.where || 'in'; return w === 'both' || (yard ? w === 'out' : w === 'in'); };
+function yardRoom() {
+  const Y = YARD();
+  return { kind: 'yard', name: Y.name || 'そと', room: { ...Y.room, palette: S.room.palette ?? null, tint: false }, furniture: (Y.furniture || []).filter(f => M[f.name]).map((f, i) => ({ id: 'y' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' })), drops: [], treats: [] };
+}
+// 保存データを そと・へや（・となり）の ならびに する。そとが ない ころの データは 左に そとを たす（ばんごうが 1つ ずれる）
+function ensureRooms() {
+  if (!Array.isArray(S.rooms)) { S.rooms = [yardRoom(), { name: 'へや', room: S.room, furniture: S.furniture, drops: S.drops, treats: S.treats }]; S.here = 1; if (S.resident.roomNo === undefined || S.resident.roomNo === 0) S.resident.roomNo = 1; return; }
+  if (!S.rooms.some(r => r.kind === 'yard')) { S.rooms.unshift(yardRoom()); S.here = (S.here || 0) + 1; S.resident.roomNo = (S.resident.roomNo ?? S.here - 1) + 1; S.parked.forEach(f => { if (f.room !== undefined) f.room++; }); }
+  S.here = clamp(S.here ?? 1, 0, S.rooms.length - 1);
+}
+function loadRooms() { // 見ていない へやも、ない 家具は parked に よける（room に へやの ばんごう）。もどったら その へやに もどす
+  S.rooms.forEach((r, i) => {
+    if (i === S.here) return;
+    if (!Array.isArray(r.furniture)) r.furniture = [];
+    S.parked.push(...r.furniture.filter(f => !M[f.name]).map(f => ({ ...f, room: i }))); r.furniture = r.furniture.filter(f => M[f.name]);
+    S.parked = S.parked.filter(f => { if (f.room !== i || !M[f.name] || !fits(f, null, r.furniture, isYard(i))) return true; const g = { ...f }; delete g.room; r.furniture.push(g); return false; });
+    r.room = r.room || { ...START.room }; fixLook(r.room, isYard(i));
+  });
+}
+const indoor = () => (S.rooms || []).filter(r => r.kind !== 'yard').length;
+function openRooms() { // なつき Lv.2 で となりの へやを 右に たす（あれば なにも しない）
+  if (!Array.isArray(S.rooms) || indoor() >= ((CMD.rooms && CMD.rooms.max) || 2)) return false;
+  const doors = START.furniture.filter(f => M[f.name] && (M[f.name].window || M[f.name].door)).map((f, i) => ({ id: 'r2_' + i, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' }));
+  S.rooms.push({ name: 'となりの へや', room: { ...START.room, palette: S.room.palette ?? null, tint: false }, furniture: doors, drops: [], treats: [] });
+  save(); return true;
+}
+function frontTile(f) { const w = M[f.name].foot[0], L = f.dir === 'left', c = clamp(Math.floor((L ? f.b : f.a) + w / 2), 0, 7); return L ? [0, c] : [c, 0]; }
+function entryTile() { const door = S.furniture.find(f => M[f.name].door), bl = blockedSet(); let t = door ? frontTile(door) : [4, 7]; if (bl.has(t[0] + ',' + t[1])) { const p = bfs(t, (a, b) => !bl.has(a + ',' + b), true); if (p) t = p[p.length - 1]; } return t; }
+function enterAt() { const t = entryTile(); Object.assign(res, { a: t[0] + .5, b: t[1] + .5, pose: 'idle', wait: 1.5, path: [], on: null, z: 0, hop: null, job: null }); }
+// へやを かえる：となりの ばんごうへ。右へ いくと 画面が 左へ スライドする
+let sliding = false;
+function goRoom(i, quick) {
+  if (!S.rooms[i] || i === S.here || sliding || !['view', 'menu'].includes(ui.mode)) return false;
+  if (gst) endVisit();
+  const follow = here() && !R().sleeping && res.pose !== 'sleep', dir = Math.sign(i - S.here);
+  const old = quick ? null : stage.cloneNode(true);
+  syncRoom(); S.here = i; const r = S.rooms[i]; S.room = r.room; S.furniture = r.furniture; S.drops = r.drops || (r.drops = []); S.treats = r.treats || (r.treats = []);
+  ui.mode = 'view'; tintMemo.k = null;
+  const nm_ = roomName(i), to = isYard(i) ? 'そとに でた。' : `${nm_}に きた。`;
+  if (follow) { R().roomNo = i; enterAt(); say(`${to}${nm()}も ついてきた。`); }
+  else if (here()) say(`${to}${nm()}は ここで ねている。`);
+  else say(`${to}${nm()}は ${roomName(R().roomNo)}で ねている。`);
+  save(); render(); paint();
+  if (old) slide(old, dir);
+  return true;
+}
+function slide(old, dir) {
+  const W_ = box.clientWidth, ms = 320, ease = 'cubic-bezier(.4,0,.2,1)';
+  old.removeAttribute('id'); old.classList.add('oldstage'); old.style.pointerEvents = 'none'; box.insertBefore(old, stage);
+  sliding = true;
+  if (!old.animate) { old.remove(); sliding = false; return; }
+  old.animate([{ translate: '0 0' }, { translate: `${-dir * W_}px 0` }], { duration: ms, easing: ease, fill: 'forwards' });
+  const a = stage.animate([{ translate: `${dir * W_}px 0` }, { translate: '0 0' }], { duration: ms, easing: ease });
+  a.onfinish = a.oncancel = () => { old.remove(); sliding = false; };
+}
+// 住人が いない へや を 見ている あいだ：ねていれば ねつづけ、おきたら こっちへ くる
+function absentThink() {
+  res.wait = 3;
+  if (R().sleeping || res.pose === 'sleep') { if (R().needs.sleepy > 20) { res.pose = 'sleep'; return; } R().sleeping = false; }
+  if (res.awayUntil && now() < res.awayUntil) return;
+  res.awayUntil = 0; R().roomNo = S.here; enterAt(); bubble('bubble_note', 2); say(isYard() ? `${nm()}も そとに でてきた。` : `${nm()}が こっちの へやに きた。`);
+}
+// この へやに ない もの（ねる・たべる）が ほかの へやに あれば、ドアから そっちへ いく（そとからは へやへ）
+function goOtherRoom(kind) {
+  const has = r => r.furniture.some(f => { const u = ((M[f.name] && M[f.name].use) || {})[kind]; return u && (u === 'any' || u === CH.build); });
+  const near = S.rooms.map((r, j) => j).filter(j => j !== S.here && has(S.rooms[j])).sort((p, q) => Math.abs(p - S.here) - Math.abs(q - S.here));
+  const i = near.length ? near[0] : -1; if (i < 0) return false;
+  const door = S.furniture.find(f => M[f.name].door), where = isYard(i) ? 'そと' : isYard() ? 'いえの なか' : 'となりの へや', leave = () => {
+    R().roomNo = i; res.path = []; res.on = null; res.z = 0;
+    if (kind === 'sleep') { res.pose = 'sleep'; R().sleeping = true; dlog('sleep'); say(`${nm()}は ${where}へ ねに いった。`); }
+    else { res.askedAt = now(); if (S.bowl === 'full') { applyEffect(cmd('feed').items.find(x => x.action === 'fill_bowl').effect); S.bowl = 'empty'; dlog('eat'); say(`${nm()}は ${where}へ ごはんを たべに いった。`); } else say(`${nm()}は ${where}へ いった。`); res.awayUntil = now() + 15000; }
+    res.wait = 3; save();
+  };
+  if (door && goTo(frontOf(door), leave)) return true;
+  leave(); return true;
+}
+// 01 の 左上・右上：となりの ばしょへ いく ボタン（そと ◀ へや ▶ となりの へや）
+const rbtn = {};
+function roomBtn() {
+  const can = ['view', 'menu'].includes(ui.mode) && !sliding;
+  for (const [side, d] of [['left', -1], ['right', 1]]) {
+    let b = rbtn[side]; if (!b) { b = rbtn[side] = document.createElement('button'); b.className = `win roomsw ${side} t12 nw`; b.dataset.act = 'room-' + side; box.appendChild(b); }
+    const j = S.here + d, show = can && !!S.rooms[j]; b.style.display = show ? '' : 'none';
+    if (show) { const t = d < 0 ? `◀ ${roomName(j)}` : `${roomName(j)} ▶`; if (b.textContent !== t) b.textContent = t; }
+  }
+}
+
+// ---------- 家具で あそぶ（manifest の fun → character.json の fun）・はちうえ ----------
+function funOf(f) { const k = M[f.name] && M[f.name].fun, c = k && CH.fun && CH.fun[k]; return c ? { k, ...c } : null; }
+function frontOf(f) {
+  if (!isWall(f)) return adjacentTo(f);
+  const t = frontTile(f), bl = blockedSet(); return (a, b) => !bl.has(a + ',' + b) && Math.abs(a - t[0]) + Math.abs(b - t[1]) <= 1;
+}
+function doFun(f, asked) {
+  const fu = funOf(f); if (!fu || !here()) return false;
+  const wx = weather(), txt = (wx && wx.fall && fu['text_' + wx.fall]) || fu.text;
+  const done = () => {
+    if (isWall(f)) { const t = frontTile(f); face(f.dir === 'left' ? -1 : t[0] + .5, f.dir === 'left' ? t[1] + .5 : -1); } else { const [fa, fb] = footOf(f); face(f.a + fa / 2, f.b + fb / 2); }
+    res.pose = fu.pose || 'idle'; res.wait = fu.sec || 6; if (fu.bubble) bubble(fu.bubble, 3);
+    say(`${nm()}は ${txt}。`); dlog('fun', fu.k); if (fu.sound) sfx(fu.sound);
+    const day = S.diary[dayKey()] || {}; day.funN = (day.funN || 0) + 1;
+    applyEffect((CMD.fun && CMD.fun.effect) || { play: -10, affection: 1 }, day.funN > ((CMD.fun && CMD.fun.affection_per_day) || 10) ? 0 : 1);
+  };
+  res.path = []; res.job = null; res.on = null; res.z = 0;
+  if (asked) say(`${nm()}を ${shortLabel(f.name)}に さそった。`);
+  return goTo(frontOf(f), done);
+}
+let pickAsk = null, pickT = 0;
+function furnTap(f) {
+  if (M[f.name].grow) return waterPlant(f);
+  if (!funOf(f)) return;
+  if (!here()) return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`);
+  if (res.pose === 'sleep') return say(`${nm()}は ねている。そっと しておこう`);
+  if (!doFun(f, true)) say(`${nm()}は そこまで いけない みたい。`);
+}
+function nearSun(f) { if (isYard()) return true; const s = sunlight('ひる', true); if (!s) return false; const [sa, sb] = footOf(s), r = (CMD.plant && CMD.plant.near) || 2; for (let i = 0; i < sa; i++) for (let j = 0; j < sb; j++) if (Math.max(Math.abs(f.a - (s.a + i)), Math.abs(f.b - (s.b + j))) <= r) return true; return false; }
+function waterPlant(f) {
+  const g = f.grow || (f.grow = { stage: 0, prog: 0, last: '' }), max = M[f.name].grow.length - 1, PL = CMD.plant || {}, coins = PL.pick_coins || 15;
+  const [x, y] = P(f.a + .5, f.b + .5, 24);
+  if (g.stage >= max) {
+    if (pickAsk === f && now() - pickT < 5000) { pickAsk = null; g.stage = 1; g.prog = 0; dlog('pick'); fx('fx_sparkle', x - 4, y - 8, 1); earn(coins, 'はなを つんだ！'); save(); return; }
+    pickAsk = f; pickT = now(); return say(`はなが さいている。もう いちど タップで つむ（コイン +${coins}）`);
+  }
+  if (g.last === dayKey()) return say('きょうは もう みずを あげたよ。また あしたね');
+  const sun = nearSun(f); g.last = dayKey(); g.prog += sun ? 1 : .5; dlog('water'); sfx('water'); fx('fx_sparkle', x - 4, y - 8, 1);
+  if (g.prog >= 1) { g.stage++; g.prog = 0; if (g.stage >= max) dlog('bloom'); say(`みずを あげた。${['', 'めが でた！', 'つぼみが ついた！', 'はなが さいた！'][g.stage] || 'おおきく なった！'}`); }
+  else say(`みずを あげた。${sun ? '' : 'ひなたの ちかくだと はやく そだつよ'}`);
+  save();
+}
+
+// ---------- きせかえ（data/commands.json の wear。かうと ずっと つかえる。つける・はずすは ただ） ----------
+const dr = { pend: null, t: 0 };
+const wearList = () => [...((CMD.wear && CMD.wear.items) || []), ...((S.wear && Array.isArray(S.wear.extra) && S.wear.extra) || [])].filter(w => w && M[w.image] && M[w.image].kind === 'wear' && Number.isFinite(w.price)); // extra：Muse が アバターに あわせて ふやした 小物
+function enterDress() {
+  if (!here()) return say(`${nm()}は ${roomName(R().roomNo)}で ねている。`);
+  if (res.pose === 'sleep') return say(`${nm()}は ねている。おきてからに しよう`);
+  ui.mode = 'dress'; ui.hold = true; Object.assign(res, { path: [], job: null, wait: 1, pose: 'idle', on: null, z: 0, hop: null });
+  say('どれを つける？ タップで つける・はずす'); render();
+}
+function exitDress() { ui.mode = 'view'; ui.hold = false; res.wait = 1; save(); say(idleMsg()); render(); }
+function renderDress() {
+  const on = Object.values(S.wear.on || {});
+  panel.innerHTML = `<div class="win" style="padding:8px 10px"><div class="hd"><span class="row t12 nw">${ic('icon_dress', 's')}きせかえ</span><span class="row t12 sub nw">${ic(CMD.coins.icon, 'xs')}${W().coins}・かうと ずっと つかえる</span></div>
+   <div class="cat" style="margin:6px 0;grid-template-columns:repeat(5,minmax(0,1fr))">${wearList().map(w => { const n = w.image, own = S.wear.owned.includes(n), u = on.includes(n), m = M[n]; return `<button class="slot${u ? ' used' : ''}" data-act="wear" data-n="${n}">${u ? '<span class="price row nw">つけてる</span>' : own ? '' : `<span class="price row nw">${ic(CMD.coins.icon, 'xs')}${w.price}</span>`}<img src="${srcOf(n)}" style="height:${Math.min(24, m.h * 2)}px;top:${u || !own ? 14 : 8}px" alt=""><div class="nm">${fitBox(esc(m.label), 10, 9)}</div></button>`; }).join('')}</div>
+   <button class="win btn" data-act="dress-end"><span class="row t16 nw">${ic('icon_check', 's')}おわる</span></button></div>`;
+}
+function wearTap(n) {
+  const w = wearList().find(x => x.image === n); if (!w) return; const slot = M[n].slot;
+  if (S.wear.on[slot] === n) { delete S.wear.on[slot]; say(`${M[n].label}を はずした。`); save(); return renderDress(); }
+  if (!S.wear.owned.includes(n)) {
+    if (dr.pend !== n || now() - dr.t > 5000) { dr.pend = n; dr.t = now(); return say(W().coins < w.price ? short(w.price) : `${M[n].label}は ${w.price}コイン。もう いちど タップで かう`); }
+    dr.pend = null; if (!buyWear(n)) return say(short(w.price));
+  }
+  putWear(n);
+}
+function buyWear(n) { const w = wearList().find(x => x.image === n); if (!w) return false; if (S.wear.owned.includes(n)) return true; if (!pay(w.price)) return false; S.wear.owned.push(n); sfx('coin'); save(); return true; }
+function putWear(n) {
+  if (!S.wear.owned.includes(n) || !M[n]) return false;
+  S.wear.on[M[n].slot] = n; res.pose = 'happy'; res.wait = 1.5; bubble('bubble_heart', 1.5); sfx('pop'); dlog('wear', n);
+  say(`${M[n].label}を つけた！ にあってる`); if (ui.mode === 'dress') renderDress(); save(); return true;
+}
+document.addEventListener('click', e => { const b = e.target.closest('button[data-act="wear"]'); if (b) wearTap(b.dataset.n); });
+
+// ---------- アルバム（とった しゃしんを 1倍で のこす。保存データとは べつの 場所） ----------
+const albumKey = () => `muse-room/${S.roomId}/album`;
+function albumList() { try { return JSON.parse(localStorage.getItem(albumKey()) || '[]'); } catch (e) { return []; } }
+function addAlbum(url) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = img.width / 2; c.height = img.height / 2; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, c.width, c.height);
+    const L = albumList(), max = (CMD.album && CMD.album.max) || 12; L.unshift({ t: now(), src: c.toDataURL('image/png') }); while (L.length > max) L.pop();
+    for (;;) { try { localStorage.setItem(albumKey(), JSON.stringify(L)); break; } catch (e) { if (L.length <= 1) break; L.pop(); } } // いっぱいなら ふるい ものから けす
+  };
+  img.src = url;
+}
+function openAlbum(i) {
+  const L = albumList(), max = (CMD.album && CMD.album.max) || 12;
+  if (i !== undefined && L[i]) {
+    const p = L[i], d = new Date(p.t);
+    return openOv(`<div class="card"><img src="${p.src}" alt="しゃしん"></div><div class="win t12">${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} の しゃしん</div>
+      <div class="row" style="gap:8px"><a class="win btn" href="${p.src}" download="${esc(spaceName())}.png" style="text-decoration:none;color:inherit"><span class="row t16">${ic('icon_save', 's')}ほぞん</span></a><button class="win btn" data-act="album-del" data-i="${i}"><span class="row t16">${ic('icon_trash', 's')}けす</span></button><button class="win btn" data-act="album"><span class="row t16">${ic('icon_back', 's')}もどる</span></button></div>`, 'photo');
+  }
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px;max-height:100%;min-height:0"><div class="row t16 nw">${ic('icon_album', 's')}アルバム <span class="t12 sub">${L.length}/${max}まい</span></div>
+    <div style="flex:1;min-height:0;overflow:auto">${L.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${L.map((p, j) => `<button data-act="album-open" data-i="${j}" style="border:2px solid #C9A57A;background:#FFF8E8;padding:2px"><img src="${p.src}" style="width:100%;image-rendering:pixelated;display:block" alt=""></button>`).join('')}</div>` : '<div class="t12 sub">まだ しゃしんが ないよ。「しゃしん」で とってね</div>'}</div>
+    <div class="t12 sub">${max}まいを こえたら ふるい ものから きえるよ</div>
+    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
+}
+function delAlbum(i) { const L = albumList(); L.splice(i, 1); try { localStorage.setItem(albumKey(), JSON.stringify(L)); } catch (e) { } openAlbum(); }
+
+// ---------- おと（WebAudio で その場で つくる。はじめは オフ） ----------
+let actx = null, bgmT = 0, rainNode = null; const sfxLog = [];
+function ac(force) {
+  if (!force && !S.settings.sound && !S.settings.bgm) return null;
+  if (!actx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; try { actx = new A(); } catch (e) { return null; } }
+  if (actx.state === 'suspended') actx.resume().catch(() => {}); return actx;
+}
+function tone(c, f, t, d, type = 'square', v = .04, f2) { const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.linearRampToValueAtTime(f2, t0 + d); g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + d + .02); }
+function noiseBuf(c, d) { const n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; return b; }
+function noise(c, t, d, v = .05, fq = 2000, type = 'bandpass') { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + t; s.buffer = noiseBuf(c, d); fl.type = type; fl.frequency.value = fq; g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); s.connect(fl).connect(g).connect(c.destination); s.start(t0); }
+const SFX = {
+  coin: c => { tone(c, 988, 0, .07); tone(c, 1319, .07, .14); },
+  eat: c => [0, .12, .24].forEach(t => noise(c, t, .06, .08, 1800)),
+  purr: c => { for (let i = 0; i < 6; i++) noise(c, i * .09, .08, .06, 140, 'lowpass'); },
+  mew: c => tone(c, 700, 0, .25, 'triangle', .05, 950),
+  music: c => [523, 659, 784, 659, 587, 698, 880, 784].forEach((f, i) => tone(c, f, i * .22, .2, 'triangle', .04)),
+  page: c => noise(c, 0, .18, .04, 3500, 'highpass'),
+  warm: c => [0, .2, .45].forEach(t => noise(c, t, .15, .03, 500, 'lowpass')),
+  splash: c => noise(c, 0, .3, .06, 2500),
+  water: c => [0, .1, .2].forEach(t => noise(c, t, .12, .04, 4000)),
+  level: c => [523, 659, 784, 1047].forEach((f, i) => tone(c, f, i * .1, .18, 'square', .04)),
+  shutter: c => { noise(c, 0, .05, .1, 3000); noise(c, .08, .05, .08, 2000); },
+  pop: c => tone(c, 600, 0, .1, 'square', .04, 900),
+  tick: c => [0, .5].forEach(t => tone(c, 1500, t, .03, 'square', .03)),
+};
+function sfx(k) { sfxLog.push(k); if (sfxLog.length > 40) sfxLog.shift(); if (!S.settings.sound) return; const c = ac(); if (!c || !SFX[k]) return; try { SFX[k](c); } catch (e) { } }
+function toggleSound(k) { S.settings[k] = !S.settings[k]; if (S.settings[k]) ac(true); bgmT = 0; save(); openStatus(); if (k === 'sound' && S.settings.sound) sfx('pop'); }
+// BGM：時間帯で 高さを かえた ペンタトニックを 1小節ずつ。あめの 日は あまおとも ながす（おと オンの とき）
+function audioTick() {
+  const c = actx; if (!c || c.state !== 'running') return;
+  if (S.settings.bgm && c.currentTime >= bgmT - .1) {
+    const base = { あさ: 392, ひる: 440, ゆうがた: 349, よる: 294 }[band()], sc = [0, 2, 4, 7, 9, 12], st = Math.max(bgmT, c.currentTime + .05), t = st - c.currentTime;
+    tone(c, base / 2, t, 1.9, 'triangle', .025);
+    for (let i = 0; i < 4; i++) if (Math.random() < .8) tone(c, base * Math.pow(2, pick(sc) / 12), t + i * .5, .45, 'triangle', .018);
+    bgmT = st + 2;
+  }
+  const want = S.settings.sound && (weather() || {}).fall === 'rain' && ui.mode !== 'setup' && !document.hidden;
+  if (want && !rainNode) { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = noiseBuf(c, 2); s.loop = true; fl.type = 'lowpass'; fl.frequency.value = 1200; g.gain.value = .015; s.connect(fl).connect(g).connect(c.destination); s.start(); rainNode = s; }
+  if (!want && rainNode) { try { rainNode.stop(); } catch (e) { } rainNode = null; }
+}
+
+// ---------- あそびに いく（カード：住人の なまえ・いろ・スペースの アドレス。うけとった へやに 3分 あそびに くる） ----------
+let gst = null;
+const b64e = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64d = t => decodeURIComponent(escape(atob(t.replace(/-/g, '+').replace(/_/g, '/'))));
+function makeCard() { const pl = paletteOf(R().avatar); return { v: 1, id: S.roomId, name: nm(), species: CH.species, palette: pl ? [pl.main, pl.sub, pl.accent] : Object.keys(((CH.variants || []).find(v => v.recolor) || {}).recolor || {}).slice(0, 3), space: location.href.split('#')[0], gift: (CMD.visit && CMD.visit.gift && CMD.visit.gift.treat) || 'treat_niboshi' }; }
+const cardCode = () => b64e(JSON.stringify(makeCard()));
+function parseCard(raw) {
+  if (raw && typeof raw === 'object') return raw.v === 1 && typeof raw.name === 'string' ? raw : null;
+  const t = String(raw || ''), m = t.match(/visit=([\w-]+)/) || t.match(/([A-Za-z0-9_-]{24,})/); if (!m) return null;
+  try { const c = JSON.parse(b64d(m[1])); return c && c.v === 1 && typeof c.name === 'string' && typeof c.id === 'string' ? c : null; } catch (e) { return null; }
+}
+const sampleCard = () => ({ v: 1, id: 'room_sample_momo', name: 'モモ', species: 'ねこ', palette: ['#E8A0B4', '#FBE3EA', '#9C5A6E'], gift: 'treat_sasami' });
+function openCard() {
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px"><div class="row t16 nw">${ic('icon_visit', 's')}あそびに いく カード</div>
+    <div class="t12">ともだちに この カードを おくると、${esc(nm())}が ともだちの へやへ あそびに いくよ。ともだちは じぶんの スペースの「おでかけ → カードを うけとる」に はりつけてね</div>
+    <textarea readonly class="input" style="height:76px;font-size:11px;line-height:14px;word-break:break-all;resize:none">${esc(cardCode())}</textarea>
+    <div class="row" style="gap:8px"><button class="win hot btn" data-act="visit-share"><span class="row t16">${ic('icon_share', 's')}おくる</span></button><button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div></div>`, 'light');
+}
+async function shareCard() {
+  const text = `${nm()}が あそびに いきたいって！ Muse スペースの「おでかけ → カードを うけとる」に はってね\n${cardCode()}`;
+  try { await navigator.share({ title: spaceName(), text }); } catch (e) { try { await navigator.clipboard.writeText(text); toast('カードを コピーしたよ'); } catch (e2) { toast('カードの もじを コピーしてね'); } }
+}
+function openReceive() {
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:8px"><div class="row t16 nw">${ic('icon_visit', 's')}カードを うけとる</div>
+    <div class="t12">ともだちから とどいた カードの もじを はりつけてね。その こが ${(CMD.visit && CMD.visit.stay_min) || 3}ぷん あそびに くるよ</div>
+    <textarea id="cardIn" class="input" style="height:76px;font-size:11px;line-height:14px;word-break:break-all;resize:none" placeholder="ここに はりつける"></textarea>
+    <div class="row" style="gap:8px"><button class="win hot btn" data-act="visit-take"><span class="t16">▶ うけとる</span></button><button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>
+    <button class="chip" data-act="visit-sample">しさくばん：みほんの カードで ためす</button></div>`, 'light');
+}
+function takeCard(raw) {
+  const c = parseCard(raw); if (!c) return toast('カードが よめなかったよ');
+  closeOv(); if (ui.mode !== 'view' && ui.mode !== 'menu') return say('いまは うけとれないよ');
+  if (c.id === S.roomId) return say('じぶんの カードだよ。ともだちに おくってね');
+  if (gst) return say(`いまは ${gst.name}が あそびに きているよ`);
+  const V = S.visitsToday && S.visitsToday.date === dayKey() ? S.visitsToday : (S.visitsToday = { date: dayKey(), ids: [] }), per = (CMD.visit && CMD.visit.per_day) || 3;
+  if (V.ids.includes(c.id)) return say(`${c.name}は きょうは もう あそびに きたよ。また あしたね`);
+  if (V.ids.length >= per) return say(`おきゃくさんは 1日 ${per}にん まで。また あしたね`);
+  V.ids.push(c.id); startVisit(c); return true;
+}
+function startVisit(c) {
+  const t = entryTile(), pal = (Array.isArray(c.palette) ? c.palette : []).filter(isHex);
+  gst = { id: c.id, name: String(c.name).slice(0, 10), species: String(c.species || '').slice(0, 12), palette: pal.length ? pal : ['#A89B8D'], gift: c.gift, a: t[0] + .5, b: t[1] + .5, pose: 'idle', flip: false, path: [], wait: 1.5, until: now() + ((CMD.visit && CMD.visit.stay_min) || 3) * 60000 };
+  ui.mode = 'view'; render(); sfx('mew'); say(`${gst.name}が あそびに きた！`); dlog('visit', gst.name);
+  S.guests = [{ id: gst.id, name: gst.name, species: gst.species, date: dayKey(), palette: gst.palette }, ...S.guests.filter(g => g.id !== gst.id)].slice(0, 20); save();
+  if (here() && res.pose !== 'sleep') { res.path = []; res.job = null; res.on = null; res.z = 0; bubble('bubble_surprise', 1.5); const ga = Math.floor(gst.a), gb = Math.floor(gst.b); goTo((a, b) => { const d = Math.abs(a - ga) + Math.abs(b - gb); return d >= 1 && d <= 2; }, () => { face(gst ? gst.a : res.a, gst ? gst.b : res.b); res.pose = 'happy'; res.wait = 3; bubble('bubble_heart', 3); if (gst) say(`${nm()}と ${gst.name}は なかよく あいさつした。`); }); }
+}
+function tickGuest(dt) {
+  const g = gst;
+  if (now() > g.until && !g.path.length) return endVisit();
+  if (g.path.length) {
+    const [ta, tb] = g.path[0], da = ta - g.a, db = tb - g.b, d = Math.hypot(da, db), v = 1.2 * dt, dx = da - db; if (Math.abs(dx) > .05) g.flip = dx < 0;
+    if (d <= v) { g.a = ta; g.b = tb; g.path.shift(); if (!g.path.length) { g.pose = 'idle'; g.wait = rnd(2, 5); } } else { g.a += da / d * v; g.b += db / d * v; }
+    g.fr = (g.fr || 0) + dt; if (g.path.length) g.pose = Math.floor(g.fr * 4) % 2 ? 'walk_2' : 'walk_1'; return;
+  }
+  if ((g.wait -= dt) > 0) return;
+  if (Math.random() < .5) { const bl = blockedSet(), [ra, rb] = tileOf(res.a, res.b); for (let i = 0; i < 20 && !g.path.length; i++) { const a = Math.floor(rnd(0, 8)), b = Math.floor(rnd(0, 8)); if (bl.has(a + ',' + b) || (a === ra && b === rb)) continue; const p = bfs(tileOf(g.a, g.b), (x, y) => x === a && y === b); if (p) g.path = p.slice(1).map(([x, y]) => [x + .5, y + .5]); } if (!g.path.length) g.wait = 2; }
+  else { g.pose = pick(['idle', 'sit', 'happy']); g.wait = rnd(3, 6); if (Math.random() < .3 && ui.mode === 'view') say(`${g.name}は ${pick(['へやを きょろきょろ みている', 'たのしそうに している', `${nm()}の ほうを みている`])}。`); }
+}
+function endVisit() {
+  const g = gst; if (!g) return; gst = null;
+  const [ta, tb] = tileOf(g.a, g.b), bl = blockedSet(), gift = M[g.gift] && cmd('feed').items.some(i => i.image === g.gift) ? g.gift : 'treat_niboshi', it = cmd('feed').items.find(i => i.image === gift);
+  if (!bl.has(ta + ',' + tb) && !S.treats.some(t => t.a === ta && t.b === tb)) S.treats.push({ id: 'tr' + now(), name: gift, a: ta, b: tb, z: 0, until: now() + 3600e3, item: it ? it.id : 'niboshi', gift: true });
+  earn((CMD.visit && CMD.visit.gift && CMD.visit.gift.coins) || 10);
+  say(`${g.name}は おみやげを おいて かえっていった。`); save();
+}
+const gCache = {};
+function guestSrc(n) { // しさくばんは 住人の 絵を おきゃくさんの いろで ぬりかえる（ほんとうの スペースでは カードの space から その こ の 絵を よむ）
+  const g = gst, k = n + '|' + g.id + g.palette.join(''); if (gCache[k]) return gCache[k];
+  const keys = Object.keys(((CH.variants || []).find(v => v.recolor) || {}).recolor || {}), [m1, s1, a1] = [g.palette[0], g.palette[1] || g.palette[0], g.palette[2] || shade(g.palette[0], .6)];
+  const to = [m1, shade(m1, .86), s1, shade(a1, .8)], map = {}; keys.forEach((c, i) => { if (to[i]) map[c] = to[i]; });
+  return (gCache[k] = IM[n].el ? recolor(IM[n].el, map) : IM[n].src);
+}
+function openGuestbook() {
+  openOv(`<div class="win" style="display:flex;flex-direction:column;gap:6px;max-height:100%;overflow:auto"><div class="row t16 nw">${ic('icon_diary', 's')}おきゃくさん ノート</div>
+    ${S.guests.length ? S.guests.map(g => `<div class="row t12" style="border-top:2px dashed #C9A57A;padding-top:4px"><span class="sw">${(g.palette || []).filter(isHex).map(c => `<i style="background:${c}"></i>`).join('')}</span><span style="flex:1" class="nw">${esc(g.name)}${g.species ? `（${esc(g.species)}）` : ''}</span><span class="sub">${esc(String(g.date).split('-').slice(1).join('/'))}</span></div>`).join('') : '<div class="t12 sub">まだ だれも きていないよ。「あそびに いく」で カードを おくりあおう</div>'}
+    <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
+}
+
+// ---------- デバッグ（試作版だけ。04 の「デバッグ」か URL の #debug で ひらく。Muse の スペースには 入れない） ----------
+const TUNE_KEY = 'muse-room/debug-tune', TUNE0 = {};
+const TUNES = [
+  ['affection.per_level', 'なつき 1Lvの ポイント', 5], ['rooms.unlock_level', 'となりの へやが ひらく Lv', 1], ['gauges.low', 'ゲージが あかく なる ところ', 5],
+  ['coins.daily.amount', 'まいにちの おこづかい', 5], ['coins.drop.every_min', 'コインが おちる かんかく（ふん）', 5], ['coins.drop.max', 'おちている コインの さいこう', 1],
+  ['coins.wand_catch', 'ねこじゃらし 1かいの コイン', 1], ['coins.photo.amount', 'しゃしんの コイン', 5], ['limits.treat.per_day', 'おやつ 1日の かいすう', 1],
+  ['plant.pick_coins', 'はなを つんだ ときの コイン', 5], ['fun.affection_per_day', '家具あそびで なつく 1日の かいすう', 1], ['away.min', 'おかえりが でる るす（ふん）', 5],
+  ['album.max', 'アルバムの まいすう', 1], ['visit.per_day', 'おきゃくさん 1日の かず', 1], ['visit.stay_min', 'おきゃくさんが いる じかん（ふん）', 1], ['visit.gift.coins', 'おみやげの コイン', 5],
+];
+const pathGet = (o, p) => p.split('.').reduce((x, k) => x == null ? x : Array.isArray(x) ? x.find(e => (e.id || e.image) === k) : x[k], o);
+function pathSet(o, p, v) { const ks = p.split('.'), last = ks.pop(), t = pathGet(o, ks.join('.')); if (t && typeof t === 'object') t[last] = v; }
+const priceTunes = () => [...CMD.commands.flatMap(c => (c.items || []).filter(i => typeof i.price === 'number').map(i => [`commands.${c.id}.items.${i.id}.price`, i.label])),
+  ...((CMD.wear && CMD.wear.items) || []).map(w => [`wear.items.${w.image}.price`, (M[w.image] && M[w.image].label) || w.image])];
+function loadTune() { // ちょうせいした 数は この ブラウザに のこす（もとの 数は TUNE0）
+  let t = {}; try { t = JSON.parse(localStorage.getItem(TUNE_KEY) || '{}'); } catch (e) { t = {}; }
+  for (const [p, v] of Object.entries(t)) { const cur = pathGet(CMD, p); if (typeof cur !== 'number' || typeof v !== 'number') continue; if (!(p in TUNE0)) TUNE0[p] = cur; pathSet(CMD, p, v); }
+}
+function setTune(p, v) {
+  const cur = pathGet(CMD, p); if (typeof cur !== 'number') return; if (!(p in TUNE0)) TUNE0[p] = cur; v = Math.max(0, Math.round(v)); pathSet(CMD, p, v);
+  let t = {}; try { t = JSON.parse(localStorage.getItem(TUNE_KEY) || '{}'); } catch (e) { t = {}; }
+  if (v === TUNE0[p]) delete t[p]; else t[p] = v; try { localStorage.setItem(TUNE_KEY, JSON.stringify(t)); } catch (e) { /* ignore */ }
+  if (p === 'rooms.unlock_level' && R().affection.level >= unlockLv()) openRooms();
+}
+function resetTune() { for (const [p, v] of Object.entries(TUNE0)) pathSet(CMD, p, v); try { localStorage.removeItem(TUNE_KEY); } catch (e) { /* ignore */ } }
+const BANDS = ['あさ', 'ひる', 'ゆうがた', 'よる'];
+const dbgVals = () => {
+  const A = R().affection, n = R().needs, T = R().treatsToday, pots = S.furniture.filter(f => M[f.name] && M[f.name].grow);
+  return [
+    ['coins', 'コイン', () => W().coins, v => { W().coins = v; }, 10, 0, 99999],
+    ...CMD.gauges.items.map(g => ['g.' + g.need, g.label, () => gVal(g), v => { n[g.need] = g.invert ? 100 - v : v; }, 10, 0, 100]),
+    ['lv', 'なつき Lv', () => A.level, v => { const up = v > A.level; A.level = v; A.points = Math.max(A.points, (v - 1) * AFF_STEP()); if (A.points >= v * AFF_STEP()) A.points = (v - 1) * AFF_STEP(); if (up) levelUp(v); }, 1, 1, 99],
+    ['pt', 'なつき ポイント', () => A.points, v => { addAff(v - A.points); }, 10, 0, 99 * AFF_STEP()],
+    ['treat', 'きょう たべた おやつ', () => (T.date === dayKey() ? T.count : 0), v => { T.date = dayKey(); T.count = v; }, 1, 0, 9],
+    ...(pots.length ? [['pot', 'はちうえの だんかい', () => (pots[0].grow || {}).stage || 0, v => { for (const f of pots) { f.grow = { ...(f.grow || { prog: 0 }), stage: v, last: '' }; } }, 1, 0, M[pots[0].name].grow.length - 1]] : []),
+    ['speed', 'じかんの はやさ（ばい）', () => ui.fast || 1, v => { ui.fast = v; }, 1, 1, 60],
+  ];
+};
+const dbgNum = (k, label, val, step) => `<div class="dbrow">${fitBox(esc(label), 12, 10)}<button class="dbb" data-act="dbg-step" data-k="${k}" data-d="${-step}">−</button><input class="dbi" inputmode="numeric" data-dbk="${k}" value="${val}"><button class="dbb" data-act="dbg-step" data-k="${k}" data-d="${step}">＋</button></div>`;
+const dbgChips = (k, list, cur) => `<div class="row" style="gap:4px;flex-wrap:wrap">${list.map(([v, l]) => `<button class="chip t12${String(cur) === String(v) ? ' on' : ''}" data-act="dbg-set" data-k="${k}" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+let dbgTab = 'state';
+function openDebug() {
+  const keep = ov.querySelector('.dbg') ? ov.querySelector('.dbg').scrollTop : 0, wx = wxOverride || 'auto';
+  const tabs = [['state', 'じょうたい'], ['world', 'せかい'], ['event', 'できごと'], ['tune', 'ちょうせい']];
+  let body = '';
+  if (dbgTab === 'state') body = dbgVals().map(([k, l, g, , st]) => dbgNum(k, l, g(), st)).join('');
+  else if (dbgTab === 'world') body = `<div class="t12 sub">てんき</div>${dbgChips('wx', [['auto', 'じどう'], ...(SEA ? SEA.weather.map(w => [w.id, w.label || w.id]) : [])], wx)}
+    <div class="t12 sub">じかんたい</div>${dbgChips('band', [['auto', 'じどう'], ...BANDS.map(b => [b, b])], bandOverride || 'auto')}
+    <div class="t12 sub">つき（きせつの かざり・てんきの でやすさ）</div>${dbgChips('month', [['auto', 'じどう'], ...Array.from({ length: 12 }, (_, i) => [i + 1, i + 1 + 'がつ'])], monthOverride || 'auto')}
+    <div class="t12 sub">いる ばしょ</div>${dbgChips('room', S.rooms.map((r, i) => [i, roomName(i)]), S.here)}`;
+  else if (dbgTab === 'event') body = [['open-room', 'となりの へやを ひらく'], ['guest', 'おきゃくさんを よぶ'], ['drop', 'コインを おとす'], ['newday', 'つぎの 日に する（おこづかい・おやつ・おきゃくさん）'], ['away30', 'るす 30ぷんで ひらきなおす'], ['away480', 'るす 8じかんで ひらきなおす'], ['wake', 'おこす'], ['sleep', 'ねかせる'], ['reset', S.dbgReset && now() - S.dbgReset < 5000 ? 'もう いちど おすと ぜんぶ けす' : 'データを ぜんぶ けす']]
+    .map(([k, l]) => `<button class="win btn${k === 'reset' ? ' hot' : ''}" data-act="dbg-do" data-k="${k}" style="min-height:40px"><span class="t12">${esc(l)}</span></button>`).join('');
+  else body = `<div class="t12 sub">data/commands.json の 数を この ブラウザだけで かえる（ほぞんの データとは べつ）</div>${TUNES.map(([p, l, st]) => dbgNum('t:' + p, l, pathGet(CMD, p), st)).join('')}
+    <div class="t12 sub">ねだん</div>${priceTunes().map(([p, l]) => dbgNum('t:' + p, l, pathGet(CMD, p), 5)).join('')}
+    <button class="win btn" data-act="dbg-do" data-k="untune"><span class="t12">ぜんぶ もとの 数に もどす</span></button>`;
+  openOv(`<div class="win dbg scroll" style="display:flex;flex-direction:column;gap:6px;max-height:100%;overflow:auto">
+    <div class="row" style="justify-content:space-between"><span class="t16 nw">デバッグ</span><span class="t12 sub nw">しさくばん だけ</span></div>
+    <div class="row" style="gap:4px">${tabs.map(([k, l]) => `<button class="chip nw${dbgTab === k ? ' on' : ''}" data-act="dbg-tab" data-k="${k}" style="flex:1;min-width:0;padding:4px 2px;font-size:11px">${l}</button>`).join('')}</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${body}</div>
+    <button class="win btn" data-act="dbg-close"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`);
+  ov.querySelector('.dbg').scrollTop = keep; fitAll(ov);
+}
+function dbgApply(k, v) {
+  if (k.startsWith('t:')) setTune(k.slice(2), v);
+  else { const d = dbgVals().find(x => x[0] === k); if (!d) return; d[3](clamp(Math.round(v), d[5], d[6])); }
+  save(); renderTop(); renderPanel(); openDebug();
+}
+function dbgDo(k) {
+  if (k === 'open-room') { if (!openRooms()) toast('もう ひらいているよ'); else toast('となりの へやを ひらいた'); }
+  else if (k === 'guest') { S.visitsToday = { date: dayKey(), ids: [] }; closeOv(); return takeCard(sampleCard()); }
+  else if (k === 'drop') { W().lastDrop = now() - CMD.coins.drop.every_min * 60000 * 3; dropCoins(); }
+  else if (k === 'newday') { W().dailyDate = ''; W().photoDate = ''; R().treatsToday = { date: dayKey(), count: 0 }; S.visitsToday = { date: dayKey(), ids: [] }; if (S.diary[dayKey()]) delete S.diary[dayKey()].funN; S.furniture.forEach(f => { if (f.grow) f.grow.last = ''; }); dailyBonus(); }
+  else if (k === 'away30' || k === 'away480') { const d = JSON.parse(JSON.stringify(S)); d.savedAt = now() - (k === 'away30' ? 31 : 480) * 60000; return __proto.putSave(d); }
+  else if (k === 'wake') { R().sleeping = false; res.pose = 'idle'; R().needs.sleepy = Math.min(R().needs.sleepy, 20); }
+  else if (k === 'sleep') { R().needs.sleepy = 95; }
+  else if (k === 'reset') { if (S.dbgReset && now() - S.dbgReset < 5000) { resetTune(); return __proto.reset(); } S.dbgReset = now(); }
+  else if (k === 'untune') resetTune();
+  save(); renderTop(); renderPanel(); openDebug();
+}
+function dbgSet(k, v) {
+  if (k === 'wx') __proto.setWeather(v === 'auto' ? null : v);
+  else if (k === 'band') { bandOverride = v === 'auto' ? null : v; for (const c in srcCache) delete srcCache[c]; }
+  else if (k === 'month') __proto.setMonth(v === 'auto' ? null : +v);
+  else if (k === 'room') { const i = +v; if (i !== S.here) { if (!['view', 'menu'].includes(ui.mode)) endMode(); goRoom(i, true); } }
+  renderTop(); openDebug();
+}
+function closeDebug() { closeOv(); render(); }
+ov.addEventListener('change', e => { const i = e.target.closest('[data-dbk]'); if (i) { const v = parseFloat(i.value); if (!isNaN(v)) dbgApply(i.dataset.dbk, v); } });
 
 // ---------- loop ----------
 let last = 0, clock = 0, saveT = 0, topT = 0;
@@ -1144,22 +1792,26 @@ function frame(t) {
     if (ui.mode === 'wand') { if (res.hop) hopTick(dt); tickWand(dt); if (res.bubbleT > 0 && (res.bubbleT -= dt) <= 0) res.bubble = null; }
     else if (ui.mode === 'yarn') tickYarn(dt);
     else tickRes(dt);
+    if (gst) tickGuest(dt);
     fxs = fxs.filter(f => (f.t -= dt) > 0);
     S.treats = S.treats.filter(t => t.until > now());
     if ((saveT += dt) > 5) { saveT = 0; save(); }
     if ((topT += dt) > 1) { topT = 0; if (ui.mode === 'view' || ui.mode === 'menu') { dropCoins(); dailyBonus(); } if (ui.mode !== 'setup') renderTop(); if (ui.mode === 'view' || ui.mode === 'menu') { renderTop(); if (ui.mode === 'view') panel.querySelectorAll('.win')[1].outerHTML = hud(); } }
   }
-  paint(); if (ed.sel) placePop();
+  paint(); if (ed.sel) placePop(); roomBtn(); audioTick();
   requestAnimationFrame(frame);
 }
 function start() {
   res.a = R().a ?? 3.5; res.b = R().b ?? 3.5; document.title = spaceName();
   render(); fit(); say(idleMsg());
   if (!S.setupDone) showSetup();
+  else if (awayInfo.min >= ((CMD.away && CMD.away.min) || 30)) openAway();
+  if (/debug/.test(location.hash) && S.setupDone) setTimeout(openDebug, 300);
+  const hv = location.hash.match(/visit=([\w-]+)/); if (hv && S.setupDone) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => takeCard(hv[1]), 800); }
   requestAnimationFrame(frame);
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
   window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
-  window.__proto = { S: () => S, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
+  window.__proto = { S: () => S, render, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, save, renderTop, dropCoins, wandOff, passClosed, lampGlow, brightness, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, gst: () => gst, endVisit, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; localStorage.setItem(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot();
 }

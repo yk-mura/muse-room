@@ -22,6 +22,7 @@
   "w": 258,
   "h": 216,
   "kind": "flooring",
+  "where": "both",
   "foot": [
    8,
    8
@@ -149,6 +150,7 @@
   "w": 258,
   "h": 216,
   "kind": "flooring",
+  "where": "both",
   "foot": [
    8,
    8
@@ -174,6 +176,7 @@
   "w": 258,
   "h": 216,
   "kind": "flooring",
+  "where": "both",
   "foot": [
    8,
    8
@@ -249,6 +252,7 @@
   "w": 258,
   "h": 216,
   "kind": "flooring",
+  "where": "both",
   "foot": [
    8,
    8
@@ -566,6 +570,179 @@
   "kind": "thumb",
   "thumb_of": "wallpaper_marine_8x8",
   "label": "かべがみの みほん：マリンの ボーダー",
+  "group": "かべがみ"
+ },
+ "yard_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "room",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとの 土台（地面の あつみ。この上に 地面・そとかべ・ドアを かさねる）",
+  "group": "部屋・床"
+ },
+ "flooring_grass_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとの 地面：しばふ",
+  "thumb": "flooring_grass_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#8EC46A"
+ },
+ "flooring_grass_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_grass_8x8",
+  "label": "そとの 地面の みほん：しばふ",
+  "group": "床（ゆか）"
+ },
+ "flooring_gravel_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとの 地面：じゃり",
+  "thumb": "flooring_gravel_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#BDB5A4"
+ },
+ "flooring_gravel_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_gravel_8x8",
+  "label": "そとの 地面の みほん：じゃり",
+  "group": "床（ゆか）"
+ },
+ "flooring_clover_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "flooring",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとの 地面：クローバーの はらっぱ",
+  "thumb": "flooring_clover_thumb",
+  "group": "床（ゆか）",
+  "main_color": "#86BE66"
+ },
+ "flooring_clover_thumb": {
+  "w": 66,
+  "h": 34,
+  "kind": "thumb",
+  "thumb_of": "flooring_clover_8x8",
+  "label": "そとの 地面の みほん：クローバーの はらっぱ",
+  "group": "床（ゆか）"
+ },
+ "exterior_siding_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとかべ：クリームの いたばり",
+  "thumb": "exterior_siding_thumb",
+  "group": "かべがみ",
+  "main_color": "#F1E5C8"
+ },
+ "exterior_siding_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "exterior_siding_8x8",
+  "label": "そとかべの みほん：クリームの いたばり",
+  "group": "かべがみ"
+ },
+ "exterior_blue_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとかべ：みずいろの いたばり",
+  "thumb": "exterior_blue_thumb",
+  "group": "かべがみ",
+  "main_color": "#A9C6DA"
+ },
+ "exterior_blue_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "exterior_blue_8x8",
+  "label": "そとかべの みほん：みずいろの いたばり",
+  "group": "かべがみ"
+ },
+ "exterior_brick_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとかべ：れんがの そとかべ",
+  "thumb": "exterior_brick_thumb",
+  "group": "かべがみ",
+  "main_color": "#B8604C"
+ },
+ "exterior_brick_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "exterior_brick_8x8",
+  "label": "そとかべの みほん：れんがの そとかべ",
+  "group": "かべがみ"
+ },
+ "exterior_timber_8x8": {
+  "w": 258,
+  "h": 216,
+  "kind": "wallpaper",
+  "where": "out",
+  "foot": [
+   8,
+   8
+  ],
+  "H": 80,
+  "label": "そとかべ：しっくいと はしら",
+  "thumb": "exterior_timber_thumb",
+  "group": "かべがみ",
+  "main_color": "#F7F1E2"
+ },
+ "exterior_timber_thumb": {
+  "w": 50,
+  "h": 60,
+  "kind": "thumb",
+  "thumb_of": "exterior_timber_8x8",
+  "label": "そとかべの みほん：しっくいと はしら",
   "group": "かべがみ"
  },
  "floor_tile_a_1x1": {
@@ -1163,6 +1340,7 @@
   "perch": [
    62
   ],
+  "fun": "read",
   "tags": [
    "school",
    "classic"
@@ -1180,6 +1358,7 @@
   "label": "観葉植物",
   "group": "家具",
   "use": {},
+  "fun": "smell",
   "tags": [
    "washitsu",
    "cafe",
@@ -1347,6 +1526,7 @@
    24,
    24
   ],
+  "fun": "look",
   "tags": [
    "school"
   ]
@@ -1368,6 +1548,7 @@
    33,
    33
   ],
+  "fun": "look",
   "tags": [
    "washitsu"
   ]
@@ -1389,6 +1570,7 @@
    38,
    38
   ],
+  "fun": "look",
   "tags": [
    "winter",
    "sea",
@@ -1424,6 +1606,7 @@
    6,
    6
   ],
+  "fun": "look",
   "tags": [
    "forest",
    "space"
@@ -1564,6 +1747,7 @@
    28,
    46
   ],
+  "fun": "mirror",
   "tags": [
    "pink"
   ]
@@ -1673,6 +1857,7 @@
   "perch": [
    14
   ],
+  "fun": "warm",
   "tags": [
    "winter",
    "washitsu"
@@ -1879,6 +2064,7 @@
   "perch": [
    12
   ],
+  "fun": "watch",
   "tags": [
    "space"
   ]
@@ -1905,6 +2091,7 @@
    "play": "creature"
   },
   "spot": "front",
+  "fun": "watch",
   "tags": [
    "sea"
   ]
@@ -1977,6 +2164,7 @@
    "relax": "any"
   },
   "spot": "front",
+  "fun": "warm",
   "tags": [
    "winter"
   ]
@@ -2089,6 +2277,7 @@
   "perch": [
    42
   ],
+  "fun": "music",
   "tags": [
    "school"
   ]
@@ -2298,6 +2487,7 @@
   },
   "spot": "in",
   "seat": 4,
+  "fun": "water",
   "tags": [
    "garden"
   ]
@@ -2356,6 +2546,7 @@
   "label": "おおきな かんようしょくぶつ",
   "group": "家具",
   "use": {},
+  "fun": "smell",
   "tags": [
    "garden",
    "classic"
@@ -2373,6 +2564,7 @@
   "label": "モンステラ",
   "group": "家具",
   "use": {},
+  "fun": "smell",
   "tags": [
    "garden"
   ]
@@ -2512,6 +2704,7 @@
     "when": "ひる だけ 消す（あさ・ゆうがた・よるは つける）"
    }
   },
+  "fun": "warm",
   "tags": [
    "classic"
   ]
@@ -2717,6 +2910,7 @@
   "perch": [
    24
   ],
+  "fun": "music",
   "tags": [
    "classic"
   ]
@@ -2740,6 +2934,7 @@
    ]
   },
   "use": {},
+  "fun": "watch",
   "tags": [
    "classic"
   ]
@@ -2785,6 +2980,7 @@
   "perch": [
    16
   ],
+  "fun": "read",
   "tags": [
    "cottage",
    "classic"
@@ -2829,6 +3025,7 @@
    16,
    16
   ],
+  "fun": "look",
   "tags": [
    "garden",
    "cottage"
@@ -2974,6 +3171,7 @@
    26,
    38
   ],
+  "fun": "mirror",
   "tags": [
    "cottage"
   ]
@@ -2999,6 +3197,43 @@
   ],
   "tags": [
    "garden"
+  ]
+ },
+ "flower_pot_1x1": {
+  "w": 34,
+  "h": 48,
+  "kind": "furniture",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 30,
+  "label": "そだてる はちうえ（みずやりで はなが さく）",
+  "group": "家具",
+  "tint": {
+   "#F4C2BC": [
+    "main",
+    "#F4C2BC",
+    1
+   ],
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  },
+  "use": {},
+  "fun": "smell",
+  "grow": [
+   "flower_pot_1x1_s0",
+   "flower_pot_1x1_s1",
+   "flower_pot_1x1_s2",
+   "flower_pot_1x1"
   ]
  },
  "food_bowl_1x1_empty": {
@@ -3211,6 +3446,52 @@
   "label": "ガーランドライト（明かりが消えている）",
   "group": "家具の状態"
  },
+ "flower_pot_1x1_s0": {
+  "w": 34,
+  "h": 48,
+  "kind": "state",
+  "state_of": "flower_pot_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 30,
+  "label": "はちうえ（たね）",
+  "group": "家具の状態"
+ },
+ "flower_pot_1x1_s1": {
+  "w": 34,
+  "h": 48,
+  "kind": "state",
+  "state_of": "flower_pot_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 30,
+  "label": "はちうえ（め）",
+  "group": "家具の状態"
+ },
+ "flower_pot_1x1_s2": {
+  "w": 34,
+  "h": 48,
+  "kind": "state",
+  "state_of": "flower_pot_1x1",
+  "foot": [
+   1,
+   1
+  ],
+  "H": 30,
+  "label": "はちうえ（つぼみ）",
+  "group": "家具の状態",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ]
+  }
+ },
  "cat_sit": {
   "w": 34,
   "h": 26,
@@ -3222,6 +3503,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   18,
+   6
+  ],
+  "face": [
+   19.5,
+   8
   ],
   "label": "見本キャラ（マヌルネコ）：おすわり",
   "group": "見本キャラ"
@@ -3238,6 +3527,14 @@
    14,
    3
   ],
+  "head": [
+   22,
+   10
+  ],
+  "face": [
+   23.5,
+   12
+  ],
   "label": "見本キャラ（マヌルネコ）：香箱座り",
   "group": "見本キャラ"
  },
@@ -3252,6 +3549,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   22,
+   15
+  ],
+  "face": [
+   23.5,
+   17
   ],
   "label": "見本キャラ（マヌルネコ）：丸まって寝る",
   "group": "見本キャラ"
@@ -3268,6 +3573,14 @@
    14,
    3
   ],
+  "head": [
+   24,
+   7
+  ],
+  "face": [
+   25.5,
+   9
+  ],
   "label": "見本キャラ（マヌルネコ）：歩く1",
   "group": "見本キャラ"
  },
@@ -3282,6 +3595,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   24,
+   7
+  ],
+  "face": [
+   25.5,
+   9
   ],
   "label": "見本キャラ（マヌルネコ）：歩く2",
   "group": "見本キャラ"
@@ -3298,6 +3619,14 @@
    14,
    3
   ],
+  "head": [
+   25.5,
+   13
+  ],
+  "face": [
+   27,
+   15
+  ],
   "label": "見本キャラ（マヌルネコ）：伸び",
   "group": "見本キャラ"
  },
@@ -3312,6 +3641,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   17,
+   6
+  ],
+  "face": [
+   18.5,
+   8
   ],
   "label": "見本キャラ（マヌルネコ）：毛づくろい",
   "group": "見本キャラ"
@@ -3328,6 +3665,14 @@
    14,
    3
   ],
+  "head": [
+   24,
+   15
+  ],
+  "face": [
+   25.5,
+   17
+  ],
   "label": "見本キャラ（マヌルネコ）：たべる",
   "group": "見本キャラ"
  },
@@ -3342,6 +3687,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   25,
+   15
+  ],
+  "face": [
+   26.5,
+   17
   ],
   "label": "見本キャラ（マヌルネコ）：ねらう1（おしりフリフリ）",
   "group": "見本キャラ"
@@ -3358,6 +3711,14 @@
    14,
    3
   ],
+  "head": [
+   25,
+   15
+  ],
+  "face": [
+   26.5,
+   17
+  ],
   "label": "見本キャラ（マヌルネコ）：ねらう2（おしりフリフリ）",
   "group": "見本キャラ"
  },
@@ -3372,6 +3733,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   23,
+   7
+  ],
+  "face": [
+   24.5,
+   9
   ],
   "label": "見本キャラ（マヌルネコ）：とびかかる（空中）",
   "group": "見本キャラ"
@@ -3388,6 +3757,14 @@
    14,
    3
   ],
+  "head": [
+   16,
+   5
+  ],
+  "face": [
+   17.5,
+   7
+  ],
   "label": "見本キャラ（マヌルネコ）：じゃれる",
   "group": "見本キャラ"
  },
@@ -3402,6 +3779,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   18,
+   6
+  ],
+  "face": [
+   19.5,
+   8
   ],
   "label": "見本キャラの色ちがい：ふつう",
   "group": "見本キャラの色ちがい"
@@ -3418,6 +3803,14 @@
    14,
    3
   ],
+  "head": [
+   18,
+   6
+  ],
+  "face": [
+   19.5,
+   8
+  ],
   "label": "見本キャラの色ちがい：冬毛",
   "group": "見本キャラの色ちがい"
  },
@@ -3432,6 +3825,14 @@
   "bubble_at": [
    14,
    3
+  ],
+  "head": [
+   18,
+   6
+  ],
+  "face": [
+   19.5,
+   8
   ],
   "label": "見本キャラの色ちがい：夏毛",
   "group": "見本キャラの色ちがい"
@@ -3565,6 +3966,306 @@
   "label": "つかまえた！（とびかかって当たったとき）",
   "group": "おやつ・あそび"
  },
+ "wear_ribbon": {
+  "w": 13,
+  "h": 8,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   6,
+   6
+  ],
+  "label": "リボン",
+  "group": "きせかえ",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#F4C2BC": [
+    "main",
+    "#F4C2BC",
+    1
+   ]
+  }
+ },
+ "wear_straw_hat": {
+  "w": 21,
+  "h": 9,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   10,
+   7
+  ],
+  "label": "むぎわらぼうし",
+  "group": "きせかえ",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ]
+  }
+ },
+ "wear_beret": {
+  "w": 16,
+  "h": 7,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   8,
+   6
+  ],
+  "label": "ベレーぼう",
+  "group": "きせかえ",
+  "tint": {
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ],
+   "#9DBBE3": [
+    "sub",
+    "#9DBBE3",
+    1
+   ]
+  }
+ },
+ "wear_crown": {
+  "w": 13,
+  "h": 10,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   6,
+   9
+  ],
+  "label": "おうかん",
+  "group": "きせかえ",
+  "tint": {
+   "#E0786C": [
+    "main",
+    "#E0786C",
+    1
+   ],
+   "#7FB6E0": [
+    "sub",
+    "#7FB6E0",
+    1
+   ]
+  }
+ },
+ "wear_flower_crown": {
+  "w": 17,
+  "h": 7,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   8,
+   5
+  ],
+  "label": "はなかんむり",
+  "group": "きせかえ",
+  "tint": {
+   "#F2A7A0": [
+    "main",
+    "#F2A7A0",
+    1
+   ],
+   "#F7D06A": [
+    "accent",
+    "#F7D06A",
+    1
+   ]
+  }
+ },
+ "wear_santa": {
+  "w": 17,
+  "h": 13,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   8,
+   12
+  ],
+  "label": "サンタぼう",
+  "group": "きせかえ"
+ },
+ "wear_knit_cap": {
+  "w": 15,
+  "h": 11,
+  "kind": "wear",
+  "slot": "head",
+  "at": [
+   7,
+   10
+  ],
+  "label": "ニットぼう",
+  "group": "きせかえ",
+  "tint": {
+   "#8FCFB0": [
+    "sub",
+    "#8FCFB0",
+    1
+   ],
+   "#B9E2CC": [
+    "sub",
+    "#B9E2CC",
+    1
+   ],
+   "#6FB494": [
+    "sub",
+    "#6FB494",
+    1
+   ],
+   "#5FAE8A": [
+    "sub",
+    "#5FAE8A",
+    1
+   ]
+  }
+ },
+ "wear_glasses": {
+  "w": 9,
+  "h": 4,
+  "kind": "wear",
+  "slot": "face",
+  "at": [
+   4.5,
+   2
+  ],
+  "label": "まるメガネ",
+  "group": "きせかえ"
+ },
+ "wear_sunglasses": {
+  "w": 9,
+  "h": 4,
+  "kind": "wear",
+  "slot": "face",
+  "at": [
+   4.5,
+   2
+  ],
+  "label": "サングラス",
+  "group": "きせかえ"
+ },
+ "deco_shimekazari": {
+  "w": 22,
+  "h": 17,
+  "kind": "deco",
+  "top": [
+   11,
+   0
+  ],
+  "label": "1がつ：しめかざり",
+  "group": "きせつの かざり"
+ },
+ "deco_ume": {
+  "w": 24,
+  "h": 10,
+  "kind": "deco",
+  "top": [
+   12,
+   0
+  ],
+  "label": "2がつ：うめの えだ",
+  "group": "きせつの かざり"
+ },
+ "deco_sakura": {
+  "w": 24,
+  "h": 10,
+  "kind": "deco",
+  "top": [
+   12,
+   0
+  ],
+  "label": "3〜4がつ：さくらの えだ",
+  "group": "きせつの かざり"
+ },
+ "deco_koinobori": {
+  "w": 24,
+  "h": 13,
+  "kind": "deco",
+  "top": [
+   12,
+   0
+  ],
+  "label": "5がつ：こいのぼり",
+  "group": "きせつの かざり"
+ },
+ "deco_teru": {
+  "w": 11,
+  "h": 16,
+  "kind": "deco",
+  "top": [
+   5,
+   0
+  ],
+  "label": "6がつ：てるてるぼうず",
+  "group": "きせつの かざり"
+ },
+ "deco_furin": {
+  "w": 10,
+  "h": 18,
+  "kind": "deco",
+  "top": [
+   5,
+   0
+  ],
+  "label": "7〜8がつ：ふうりん",
+  "group": "きせつの かざり"
+ },
+ "deco_tsukimi": {
+  "w": 18,
+  "h": 16,
+  "kind": "deco",
+  "top": [
+   9,
+   0
+  ],
+  "label": "9がつ：すすきと おつきさま",
+  "group": "きせつの かざり"
+ },
+ "deco_pumpkin": {
+  "w": 24,
+  "h": 12,
+  "kind": "deco",
+  "top": [
+   12,
+   0
+  ],
+  "label": "10がつ：かぼちゃの ガーランド",
+  "group": "きせつの かざり"
+ },
+ "deco_momiji": {
+  "w": 24,
+  "h": 11,
+  "kind": "deco",
+  "top": [
+   12,
+   0
+  ],
+  "label": "11がつ：もみじの ガーランド",
+  "group": "きせつの かざり"
+ },
+ "deco_wreath": {
+  "w": 16,
+  "h": 17,
+  "kind": "deco",
+  "top": [
+   8,
+   0
+  ],
+  "label": "12がつ：リース",
+  "group": "きせつの かざり"
+ },
  "bubble_nya": {
   "w": 24,
   "h": 20,
@@ -3625,7 +4326,7 @@
   "w": 14,
   "h": 14,
   "kind": "icon",
-  "label": "アイコン：ごはん",
+  "label": "アイコン：ごはん（ナイフと フォーク）",
   "group": "アイコン"
  },
  "icon_treat": {
@@ -3688,14 +4389,14 @@
   "w": 14,
   "h": 14,
   "kind": "icon",
-  "label": "アイコン：なでる",
+  "label": "アイコン：なつき・なでる",
   "group": "アイコン"
  },
  "icon_moon": {
   "w": 14,
   "h": 14,
   "kind": "icon",
-  "label": "アイコン：眠気・夜",
+  "label": "アイコン：夜",
   "group": "アイコン"
  },
  "icon_sun": {
@@ -3709,7 +4410,7 @@
   "w": 14,
   "h": 14,
   "kind": "icon",
-  "label": "アイコン：遊びたい",
+  "label": "アイコン：けいとだま",
   "group": "アイコン"
  },
  "icon_call": {
@@ -3752,6 +4453,97 @@
   "h": 14,
   "kind": "icon",
   "label": "アイコン：コイン",
+  "group": "アイコン"
+ },
+ "icon_cloud": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：くもり",
+  "group": "アイコン"
+ },
+ "icon_rain": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：あめ",
+  "group": "アイコン"
+ },
+ "icon_snow": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：ゆき",
+  "group": "アイコン"
+ },
+ "icon_dress": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：きせかえ",
+  "group": "アイコン"
+ },
+ "icon_visit": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：おでかけ",
+  "group": "アイコン"
+ },
+ "icon_album": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：アルバム",
+  "group": "アイコン"
+ },
+ "icon_diary": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：にっき",
+  "group": "アイコン"
+ },
+ "icon_sound": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：おと",
+  "group": "アイコン"
+ },
+ "icon_mute": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：おと なし",
+  "group": "アイコン"
+ },
+ "icon_water": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：みずやり",
+  "group": "アイコン"
+ },
+ "icon_zzz": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：げんき（💤）",
+  "group": "アイコン"
+ },
+ "icon_note": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：たのしい（♪）",
+  "group": "アイコン"
+ },
+ "icon_star": {
+  "w": 14,
+  "h": 14,
+  "kind": "icon",
+  "label": "アイコン：しあわせ",
   "group": "アイコン"
  },
  "icon_paw": {
