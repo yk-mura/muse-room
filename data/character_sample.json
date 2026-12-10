@@ -1,5 +1,5 @@
 {
- "note": "住人キャラの見本（マヌルネコ）。アバターから作るキャラも、この形で書く。座標はすべてドット（1ドット＝画像の2px）。uses は好きな家具の順番だけ（家具が何に使えるかは assets/manifest.json の use）。乗れる高さは manifest.json の perch。 fun は 家具で あそぶ しかた（manifest の fun ごと：text・pose・bubble・sound・diary＝にっきの ことば・sec）。talk は ひまな ときの ひとこと（lv＝なつき が その Lv から）。きせかえの 小物は ポーズの 画像の head・face に のせる（assets/manifest.json の キャラの 画像に head・face を かく）",
+ "note": "住人キャラの見本（マヌルネコ）。アバターから作るキャラも、この形で書く。座標はすべてドット（1ドット＝画像の2px）。uses は好きな家具の順番だけ（家具が何に使えるかは assets/manifest.json の use）。乗れる高さは manifest.json の perch。 fun は 家具で あそぶ しかた（manifest の fun ごと：text・pose・bubble・sound・diary＝にっきの ことば・sec）。talk は ひまな ときの ひとこと（lv＝なつき が その Lv から）。greet・try・night・season は くらしの 動きの ことば（{name} 住人の 名前・{item} 家具の 名前。なければ どの 住人にも あう ことばを つかう）。きせかえの 小物は ポーズの 画像の head・face に のせる（assets/manifest.json の キャラの 画像に head・face を かく）",
  "characterId": "sample_manul",
  "species": "マヌルネコ",
  "build": "creature",
@@ -171,6 +171,10 @@
    "sec": 10
   }
  },
+ "greet": {"text": "{name}が とことこ でむかえに きた", "bubble": "bubble_nya"},
+ "try": {"look": "{name}は あたらしい {item}の においを かいでいる", "use": "{name}は あたらしい {item}に のってみた"},
+ "night": {"off": "{name}は ランプの スイッチを まえあしで おした", "on": "{name}は ランプの スイッチを まえあしで おした。ぱっと あかるく なった"},
+ "season": {"warm": "{name}は {item}の まえで まるくなっている", "shade": "{name}は ひかげで ぺたんと のびている"},
  "talk": [
   {
    "lv": 1,

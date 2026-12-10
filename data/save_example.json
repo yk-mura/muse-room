@@ -1,5 +1,5 @@
 {
- "note": "保存データの見本。保存キーは muse-room/<roomId>/v1。schemaVersion が変わったら古いデータを新しい形に直してから読む（しらない キーは けさずに そのまま のこす）。space.mods は ユーザーが じぶんで 足した しくみの きろく（MUSE.md 9-3）。room は かべがみ・床・アバターの いろ（palette・tint）。theme は はじめに えらんだ テーマ（なければ null）。custom は とどいた オーダー家具の 設計図（30こ まで）。space.inbox は Muse への たのみの 伝言板（MUSE.md 8-2。20こ まで）。parked は いまの 家具リストに なくて よけてある 家具（もどったら へやに もどす）。もようがえは ただ なので 家具に 値段の きろくは ない。。wear は きせかえ（もっている もの・つけている もの）、settings は おと、diary は にっき（日づけごと、14日）、guests は きた おきゃくさん、visitsToday は きょう うけとった カード。rooms は 左から そと・へや・となりの へや（MUSE.md 5-7。そとは kind yard）、here は 見ている ばしょの ばんごう（0 が そと）。roomOrder は へやの バーの ならび（rooms の ばんごうを 左から。MUSE.md 5-7）。resident.roomNo は 住人の いる ばしょ。furniture の grow は はちうえの そだち（5-5）。アルバムの しゃしんは べつの キー muse-room/<roomId>/album",
+ "note": "保存データの見本。保存キーは muse-room/<roomId>/v1。schemaVersion が変わったら古いデータを新しい形に直してから読む（しらない キーは けさずに そのまま のこす）。space.mods は ユーザーが じぶんで 足した しくみの きろく（MUSE.md 9-3）。room は かべがみ・床・アバターの いろ（palette・tint）。theme は はじめに えらんだ テーマ（なければ null）。custom は とどいた オーダー家具の 設計図（30こ まで）。space.inbox は Muse への たのみの 伝言板（MUSE.md 8-2。50こ まで＝commands.json の inbox.max）。parked は いまの 家具リストに なくて よけてある 家具（もどったら へやに もどす）。もようがえは ただ なので 家具に 値段の きろくは ない。wear は きせかえ（もっている もの・つけている もの）、settings は おと、diary は にっき（日づけごと、14日）、guests は きた おきゃくさん、visitsToday は きょう あそびに きた こ、friends は フレンド（カードを うけとった こ・きた こ。pts は なかよし ポイント。MUSE.md 5-8）、found は おつかいで みつけた 家具（もようがえに ならぶ）、errand は おつかいちゅうの とき かえる 時刻（until。いないときは null）。rooms は 左から そと・へや・となりの へや（MUSE.md 5-7。そとは kind yard）、here は 見ている ばしょの ばんごう（0 が そと）。roomOrder は へやの バーの ならび（rooms の ばんごうを 左から。MUSE.md 5-7）。resident.roomNo は 住人の いる ばしょ。furniture の grow は はちうえの そだち（5-5）。アルバムの しゃしんは べつの キー muse-room/<roomId>/album",
  "schemaVersion": 1,
  "roomId": "room_7k3q9x2m4p8w",
  "createdAt": "2026-12-09T10:00:00+09:00",
@@ -284,6 +284,9 @@
    "room_k2m8q4x7p3za"
   ]
  },
+ "friends": [{"id": "room_k2m8q4x7p3za", "name": "モモ", "species": "ねこ", "palette": ["#E8A0B4", "#FBE3EA", "#9C5A6E"], "gift": "treat_sasami", "space": "", "since": "2026-12-9", "pts": 4}],
+ "found": ["found_shell_1x1"],
+ "errand": null,
  "lastDay": "2026-12-9",
  "here": 1,
  "roomOrder": [0, 1, 2],
