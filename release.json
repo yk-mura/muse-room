@@ -1,0 +1,10 @@
+{
+ "version": "v1.9.0",
+ "previous": "v1.8.1",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/48282279d7fc7f304eec4a4b0d0827d2dc7a0e0b/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-10T04:35:18.418Z",
+ "notes": "住人の くらしの 動き：ついてくるのは なつきに かかわらず 50%＋ゲージで たしひき・時間帯の おきにいりの ばしょ（窓・日なた・ねどこ）・きぶんで 歩きかた・あたらしい 家具を しらべる・すきな ばしょを おぼえる（04 に 表示）・タップした ほうを 見る・ねごと・窓に ことり",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
