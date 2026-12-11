@@ -1,0 +1,10 @@
+{
+ "version": "v2.2.1",
+ "previous": "v2.2.0",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/d413d24f1f414095336be72ac8875384d568f984/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-11T14:14:05.498Z",
+ "notes": "ふぐあいを なおし、ひらかない ときに わけを 出す ように しました",
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
