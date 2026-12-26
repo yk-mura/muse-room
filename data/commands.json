@@ -130,7 +130,7 @@
   "per_level": 50,
   "levels": [{"lv": 1, "unlock": ""}, {"lv": 2, "unlock": "てのひらから おやつを たべる・となりの へやが つかえる"}, {"lv": 3, "unlock": "よぶと よってくる"}, {"lv": 4, "unlock": "でむかえで かけよって くる"}, {"lv": 5, "unlock": "すりすり する・ひとりごとが ふえる"}]
  },
- "rooms": {"note": "そと・へや・となりの へや：左から ならぶ。そとは はじめから ある（左奥の 壁が なく、右奥が 家の そとかべ）。なつき unlock_level で となりの へやが 右に ふえる（ただ）。01 の 部屋の 下の へやの バーで いく（画面が スライドする）。住人は move の きまりで ついてきたり のこったり、じぶんで うごいたり する（MUSE.md「5-7」）", "max": 2, "unlock_level": 2,
+ "rooms": {"note": "そと・へや・となりの へや：左から ならぶ。そとは はじめから ある（左奥の 壁が なく、右奥が 家の そとかべ）。なつき unlock_level で となりの へやが 右に ふえる（ただ）。01 の 部屋の 下の へやの バーで いく（画面が スライドする）。住人は move の ルールで ついてきたり のこったり、じぶんで うごいたり する（MUSE.md「5-7」）", "max": 2, "unlock_level": 2,
   "move": {
    "note": "follow：へやを かえた とき ついてくる たしかさ。なつき Lv. に かかわらず base（0.5）から はじめ、mods の じょうけんに あう ゲージ（画面に 出す 値。gauge は need の 名前、lte は いか、gte は いじょう）ごとに add を たす・ひく（min〜max に おさめる）。late：ついてこなかった とき あとから くる たしかさ と なんびょう あとか。wander：ひまな とき（3〜6びょうに 1かい かんがえる）ほかの へやへ いく たしかさ と むこうに いる びょうすう。visit_you：べつの へやに いて ひまな とき、3びょうごとに こっちへ くる たしかさ（base＋per_level×Lv.＋pet≥70 なら pet）",
    "follow": {"base": 0.5, "min": 0.05, "max": 0.95, "mods": [
@@ -168,9 +168,9 @@
   "walk": {"sec": 20, "coin": 1},
   "fish": {"casts": 5, "wait": [1.5, 4], "bite": 0.8, "fish": [{"image": "mg_fish_1", "weight": 60, "coins": 2}, {"image": "mg_fish_2", "weight": 30, "coins": 5}, {"image": "mg_fish_3", "weight": 10, "coins": 12}]}
  },
- "inbox": {"note": "伝言板：もようがえの「Muse に たのむ」の「▶ たのむ」と、せっていの「Muse に さいしんを たのむ」で Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる（はじめは 180＝3じかん。見張りの たびに Muse を つかう ので ながめ。いそぐ ときは チャットで「たのみを 見て」）。release.json は watch.release_min ぷん ごとに 見張る（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 180, "min_min": 5}},
+ "inbox": {"note": "伝言板：もようがえの「Muse に たのむ」の「▶ たのむ」と、せっていの「Muse に さいしんを たのむ」で Muse への たのみを 保存データの space.inbox に のこす（MUSE.md「8-2」）。回数の 上限は ない（まだの「さいしんに して」は 1つ だけ）。max は のこす かず。Muse は watch.inbox_min ぷん ごとに 見にくる（はじめは 180＝3じかん。監視の たびに Muse を つかう ので ながめ。いそぐ ときは チャットで「たのみを 見て」）。release.json は watch.release_min ぷん ごとに 監視する（「9-4」）。どちらも ユーザーが Muse に いえば かえられる", "max": 50, "text_max": 40, "watch": {"release_min": 5, "inbox_min": 180, "min_min": 5}},
  "light": {
-  "note": "あかり（MUSE.md 6-2）。床と 壁の 1ドット ずつ 光の 強さ I（0〜1）を もとめ、steps で だん（I が steps[2] より 上は 3、steps[1] より 上は 2、steps[0] より 上は 1、0 より 上で (x＋y) が 偶数の ドットは 1＝ふちの いちまつ）に する。光は screen 合成で、いろ × strength[だん]。暗さは multiply 合成で、dark の いろ（天気の brightness を かける）を undark[だん] だけ 白に よせる。ランプの かさ・火 など 光って いる ドットは 白（暗く しない）。glow は manifest に glow が ない 明かりの きまり（h は H に かける 数）。wall は 壁の 光（reach：とどく はやさ、tall：たての のび、top：いちばん 明るい だん。壁は ふちの いちまつ なし）。sun は 窓の 日なた（k：高さ 1ドットで 壁から はなれる マス、s：よこに ずれる マス、strength：screen の 強さ）",
+  "note": "あかり（MUSE.md 6-2）。床と 壁の 1ドット ずつ 光の 強さ I（0〜1）を もとめ、steps で だん（I が steps[2] より 上は 3、steps[1] より 上は 2、steps[0] より 上は 1、0 より 上で (x＋y) が 偶数の ドットは 1＝ふちの いちまつ）に する。光は screen 合成で、いろ × strength[だん]。暗さは multiply 合成で、dark の いろ（天気の brightness を かける）を undark[だん] だけ 白に よせる。ランプの かさ・火 など 光って いる ドットは 白（暗く しない）。glow は manifest に glow が ない 明かりの ルール（h は H に かける 数）。wall は 壁の 光（reach：とどく はやさ、tall：たての のび、top：いちばん 明るい だん。壁は ふちの いちまつ なし）。sun は 窓の 日なた（k：高さ 1ドットで 壁から はなれる マス、s：よこに ずれる マス、strength：screen の 強さ）",
   "steps": [0.12, 0.4, 0.7],
   "strength": [0, 0.14, 0.26, 0.4],
   "undark": [0, 0.3, 0.55, 0.8],

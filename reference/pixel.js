@@ -1,5 +1,5 @@
-// Muse Room：オーダー家具の 設計図（レシピ）を ドット絵に する 道具。tools/pixel.js（公式の 素材を 描いた もの）と おなじ 描きかたを ブラウザで うごく ように した もの。
-// MUSE.md「1-8. オーダー家具」の きまりの とおり。window.MusePixel に 入る。
+// Muse Room：オーダー家具の レシピを ドット絵に する ツール。tools/pixel.js（公式の 素材を 描いた もの）と おなじ 描きかたを ブラウザで うごく ように した もの。
+// MUSE.md「1-8. オーダー家具」の ルールの とおり。window.MusePixel に 入る。
 {
 const OL = '#3A2820';
 const hx = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };

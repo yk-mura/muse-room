@@ -1,4 +1,4 @@
-// Muse Room：MUSE.md・assets/・data/ からそのまま作った、動く見本（reference implementation）。
+// Muse Room：MUSE.md・assets/・data/ からそのまま作った、リファレンス実装（reference implementation）。
 // 公開用リポジトリでは reference/ に入る。MUSE.md の文と食い違ったら MUSE.md が正しい。
 // スペースは この ファイルを かえずに つかう（「0-1」）。スペースごとに ちがう ところは window.MUSE_ROOM で わたす：
 //   root（assets/・data/・fonts/ の 場所）・userRoot（user/ の 場所）・storage（{ get, set, remove }。なければ localStorage）・debug（デバッグを 出すか）
@@ -6,10 +6,10 @@
 const HOST = window.MUSE_ROOM || {};
 const ROOT = HOST.root ?? (document.documentElement.dataset.root || ''); // assets/・data/・fonts/ のある場所（reference/ からは ../）
 const UROOT = HOST.userRoot ?? ROOT; // user/manifest.json・user/*.png・user/character.json の ある 場所（スペースの なか）
-const OWN_STORE = !!HOST.storage; // 表示枠の 保存の しくみ。読めない ときは 上書きしない（localStorage が つかえない ときは 保存なしで あそぶ）
+const OWN_STORE = !!HOST.storage; // ホストページの ストレージ。読めない ときは 上書きしない（localStorage が つかえない ときは 保存なしで あそぶ）
 const store = HOST.storage || { get: k => localStorage.getItem(k), set: (k, v) => localStorage.setItem(k, v), remove: k => localStorage.removeItem(k) };
 const DEBUG = HOST.debug === true || (HOST.debug === undefined && document.documentElement.dataset.debug === '1');
-// 画面ぜんたいは 画面に あわせて 出す。ひろげる・ちぢめる・ページの スクロールは しない（中に ながい リストが ある まどだけ その中で スクロール）
+// 画面ぜんたいは 画面に あわせて 出す。ひろげる・ちぢめる・ページの スクロールは しない（中に ながい リストが ある ウィンドウだけ その中で スクロール）
 const scrollable = el => { for (; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
 for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !scrollable(e.target)) e.preventDefault(); }, { passive: false });
@@ -30,7 +30,7 @@ const dotsMemo = {}, maskMemo = {}, lightMemo = { k: null }; // あかり用：1
 const now = () => Date.now();
 
 // ---------- loading ----------
-// 起動の かたさ（「0-4」の 9・付録 A）：どれか 1つの 取得が とどこおっても、だまって 止まらない。?test=1 では 時間を みじかく する
+// 起動の 堅牢性（「0-4」の 9・付録 A）：どれか 1つの 取得が とどこおっても、だまって 止まらない。?test=1 では 時間を みじかく する
 const LOADT = /[?&]test=1\b/.test(location.search) ? { json: 1500, img: 1500, font: 1500, slow: 4000, all: 20000 } : { json: 10000, img: 12000, font: 8000, slow: 20000, all: 60000 };
 const LOAD_TRIES = 2, LOAD_PAR = 16;
 // 絵は crossOrigin を つけて 読む：スペースは べつの オリジン（raw.githubusercontent.com）から 読むので、つけないと canvas が よごれて（tainted）当たり判定・しゃしんの getImageData が とまる
@@ -52,9 +52,9 @@ async function getJ(p, base = ROOT) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), LOADT.json);
     try {
       const r = await fetch(base + p, { signal: ac.signal });
-      if (r.ok) { try { return await r.json(); } catch (e) { why = e && e.name === 'AbortError' ? 'じかんぎれ' : 'JSON に ならない'; continue; } }
+      if (r.ok) { try { return await r.json(); } catch (e) { why = e && e.name === 'AbortError' ? 'タイムアウト' : 'JSON に ならない'; continue; } }
       why = String(r.status); if (r.status === 404) break;
-    } catch (e) { why = e && e.name === 'AbortError' ? 'じかんぎれ' : 'つうしん'; } finally { clearTimeout(t); } // とどかない（CORS も ここ）：もう 1かい
+    } catch (e) { why = e && e.name === 'AbortError' ? 'タイムアウト' : 'つうしん'; } finally { clearTimeout(t); } // とどかない（CORS も ここ）：もう 1かい
   }
   JWHY[p] = { url: absOf(base) + p, why };
   return null;
@@ -62,7 +62,7 @@ async function getJ(p, base = ROOT) {
 // いくつかずつ じゅんに ためす（画像 約 300まいを いちどに たのまない）
 async function pool(items, par, fn) { let i = 0; await Promise.all(Array.from({ length: Math.min(par, items.length) }, async () => { while (i < items.length) await fn(items[i++]); })); }
 // 起動を つづけられない とき：わけと ボタンを 出す。保存は しない（「7」）
-// lines：わけの くわしい 行（読めなかった ファイルと 理由・読みに いった ところ）。画面の まどに 出し、console と onLoadError にも わたす
+// lines：わけの くわしい 行（読めなかった ファイルと 理由・読みに いった ところ）。画面の ウィンドウに 出し、console と onLoadError にも わたす
 class LoadErr extends Error { constructor(msg, retry, lines, files) { super(msg); this.retry = retry; this.lines = lines || []; this.files = files || []; } }
 let booting = true, loadSlow = false;
 // 読めなかった ファイルの 行と、読みに いった ところ（root を まちがえた ときに 見て わかる ように 絶対の URL で 出す）
@@ -75,7 +75,7 @@ function loadFailed(why, label, keepGoing, lines = [], files = []) {
   $('#loadRetry').addEventListener('click', () => location.reload());
   if (keepGoing) return;
   console.error('muse-room:', why, ...lines.map(l => '\n  ' + l), ...files.map(j => `\n  ${j.url} → ${j.why}`));
-  if (HOST.onLoadError) try { HOST.onLoadError(why, { lines, root: absOf(ROOT), userRoot: absOf(UROOT), files }); } catch (e) { /* 表示枠の しらせは なくても よい */ }
+  if (HOST.onLoadError) try { HOST.onLoadError(why, { lines, root: absOf(ROOT), userRoot: absOf(UROOT), files }); } catch (e) { /* ホストページへの 通知は なくても よい */ }
 }
 function maskOf(el, w, h) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
@@ -113,14 +113,14 @@ async function boot() {
   const miss = [[0, M], [1, CMD], [3, START]].filter(([, v]) => !v).map(([i]) => FILES[i]);
   if (miss.length) throw new LoadErr('ひつような ファイルが よめなかったよ', false, missLines(miss), missFiles(miss));
   OFFICIAL = new Set(Object.keys(M)); if (DEBUG) loadTune();
-  VER = await getJ('data/version.json'); // 公開用では いまの 版（スペースは これを 保存データの space.dataVersion に する）
+  VER = await getJ('data/version.json'); // 公開用では いまの バージョン（スペースは これを 保存データの space.dataVersion に する）
   // ユーザーが ふやした 家具（user/manifest.json と user/<なまえ>.png）。公式の manifest には まぜて 読むだけで、書きかえない。おなじ なまえは 公式が かつ
-  // アバターから 作った 住人：user/character.json（なければ 見本）。ポーズの 絵は user/manifest.json の kind "character" と user/<なまえ>.png
+  // アバターから 作った 住人：user/character.json（なければ サンプル）。ポーズの 絵は user/manifest.json の kind "character" と user/<なまえ>.png
   const UM = await getJ('user/manifest.json', UROOT), UC = HOST.character || await getJ('user/character.json', UROOT);
   if (UM) for (const [n, m] of Object.entries(UM)) if (!M[n] && m && ['furniture', 'wall', 'wallpaper', 'flooring', 'wear', 'character'].includes(m.kind)) M[n] = { ...m, user: true };
   if (UC && UC.poses && UC.poses.idle && M[UC.poses.idle]) CH = UC;
-  else if (UC) console.warn(`muse-room: 見本の 住人で 開くよ。user/character.json の poses.idle（${UC.poses && UC.poses.idle}）の 絵が user/manifest.json に ない`, absOf(UROOT) + 'user/manifest.json', (JWHY['user/manifest.json'] || {}).why || '');
-  else if (window.MUSE_ROOM && !HOST.character) console.warn('muse-room: 見本の 住人で 開くよ。user/character.json が よめなかった', absOf(UROOT) + 'user/character.json', (JWHY['user/character.json'] || {}).why || '');
+  else if (UC) console.warn(`muse-room: サンプルの 住人で 開くよ。user/character.json の poses.idle（${UC.poses && UC.poses.idle}）の 絵が user/manifest.json に ない`, absOf(UROOT) + 'user/manifest.json', (JWHY['user/manifest.json'] || {}).why || '');
+  else if (window.MUSE_ROOM && !HOST.character) console.warn('muse-room: サンプルの 住人で 開くよ。user/character.json が よめなかった', absOf(UROOT) + 'user/character.json', (JWHY['user/character.json'] || {}).why || '');
   if (!CH) throw new LoadErr('ひつような ファイルが よめなかったよ', false, missLines([FILES[2]]), missFiles([FILES[2]]));
   // 画像：16まいずつ。1まいごとに 時間を きって、とどかない 絵は なしで 開く（当たり判定・写真は 絵の ない ものを とばす）
   const names = Object.keys(M), failed = []; let done = 0;
@@ -141,7 +141,7 @@ async function boot() {
   await Promise.race([fontP, new Promise(r => setTimeout(r, LOADT.font))]);
   load();
   clearTimeout(slow); panel.innerHTML = '';
-  // スペース（MUSE_ROOM が ある）：本体の 版を 保存データに かく（せっていの「バージョン」・アップデートの くらべに つかう）
+  // スペース（MUSE_ROOM が ある）：本体の バージョンを 保存データに かく（せっていの「バージョン」・アップデートの くらべに つかう）
   if (window.MUSE_ROOM && VER && VER.version && S.space.dataVersion !== VER.version) { S.space.dataVersion = VER.version; S.space.builtFrom = 'engine'; S.space.baseUrl = ROOT; save(); }
   start(); booting = false; window.__loadError = null; // start() が とちゅうで エラーに なっても、わけと ボタンを 出せる ように さいごに おろす
 }
@@ -168,13 +168,13 @@ function load() {
   let id = null, raw = null;
   try { id = store.get(KEY_CUR); raw = id ? store.get(`muse-room/${id}/v1`) : null; } catch (e) { if (OWN_STORE) throw new LoadErr('ほぞんデータが よめなかったよ。へやは そのまま のこって いるよ', true); id = raw = null; }
   if (raw) { try { S = JSON.parse(raw); } catch (e) { S = null; } }
-  if (S && typeof S === 'object' && S.schemaVersion > 1) throw new LoadErr('あたらしい 版の ほぞんデータだよ。スペースを さいしんに してね', false); // 古い 本体で 上書きしない
+  if (S && typeof S === 'object' && S.schemaVersion > 1) throw new LoadErr('あたらしい バージョンの ほぞんデータだよ。スペースを さいしんに してね', false); // 古い 本体で 上書きしない
   // こわれた データ（JSON で ない・schemaVersion が 1 で ない）は broken-<時刻> に のこしてから はじめる。のこせなければ はじめない（上書きしない）
   if (raw && !(S && typeof S === 'object' && S.schemaVersion === 1)) { S = null; try { store.set(`muse-room/${id}/broken-${now()}`, raw); } catch (e) { if (OWN_STORE) throw new LoadErr('ほぞんデータが こわれて いて、のこす ことも できなかったよ', true); } }
   let isNew = false; if (!S || S.schemaVersion !== 1) { S = fresh(); isNew = true; }
-  // オーダー家具を 読みこむ（きまりに あわない ものと、ない 家具を 置いている ものは すてる）
+  // オーダー家具を 読みこむ（ルールに あわない ものと、ない 家具を 置いている ものは すてる）
   if (!Array.isArray(S.custom)) S.custom = [];
-  S.custom = S.custom.filter(r => { const c = checkRecipe(r); if (c.ok && !OFFICIAL.has(c.recipe.name)) { try { registerCustom(c.recipe); } catch (e) { for (const n of [c.recipe.name, c.recipe.name + '_off']) { delete M[n]; delete IM[n]; } } return true; } return false; }); // 絵に できない 設計図も すてない（その 家具は parked に よける）
+  S.custom = S.custom.filter(r => { const c = checkRecipe(r); if (c.ok && !OFFICIAL.has(c.recipe.name)) { try { registerCustom(c.recipe); } catch (e) { for (const n of [c.recipe.name, c.recipe.name + '_off']) { delete M[n]; delete IM[n]; } } return true; } return false; }); // 絵に できない レシピも すてない（その 家具は parked に よける）
   // いまの 家具リストに ない もの（けされた 公式家具・とどかなかった 家具）は すてずに parked に よけておく。もどってきたら へやに もどす
   if (!Array.isArray(S.parked)) S.parked = [];
   S.parked.push(...S.furniture.filter(f => !M[f.name])); S.furniture = S.furniture.filter(f => M[f.name]);
@@ -250,7 +250,7 @@ function curTint() { // いま つかう 3色（「もとの いろ」なら nul
   if (tintMemo.k !== k) { const p = rm.palette, v = { main: normColor(p.main), sub: normColor(p.sub || p.main), accent: normColor(p.accent || p.main) }; v.key = v.main + v.sub + v.accent; tintMemo = { k, v }; }
   return tintMemo.v;
 }
-// manifest の tint { 画像の 色: [わく, もとの 色, 倍率] } → { 画像の 色: あたらしい 色 }
+// manifest の tint { 画像の 色: [スロット, もとの 色, 倍率] } → { 画像の 色: あたらしい 色 }
 function tintMap(n, tp) {
   const out = {};
   for (const [c, [slot, base, f]] of Object.entries(M[n].tint || {})) {
@@ -291,7 +291,7 @@ function srcOf(n, b = band(), flip = false) {
   return srcCache[k];
 }
 
-// ---------- オーダー家具（MUSE.md 1-8）：設計図（レシピ）を proto/pixel.js で ドット絵に する ----------
+// ---------- オーダー家具（MUSE.md 1-8）：レシピを proto/pixel.js で ドット絵に する ----------
 const CUSTOM_MAX = 30;
 const checkRecipe = r => window.MusePixel.check(r, { avoid: PAL ? PAL.avoid : SKYC });
 const slotRef = s => PAL ? PAL.slots[s].ref : { main: '#F2A7A0', sub: '#7FB6E0', accent: '#F7D06A' }[s];
@@ -315,7 +315,7 @@ function registerCustom(r) {
   for (const n of [r.name, r.name + '_off']) { delete dotsMemo[n]; delete maskMemo['g|' + n]; delete maskMemo['l|' + n]; } lightMemo.k = null;
 }
 function unregisterCustom(n) { delete M[n]; delete IM[n]; delete M[n + '_off']; delete IM[n + '_off']; }
-// Muse が 設計図を とどける 入り口。きまりに あえば S.custom に 入れて カタログの「オーダー」に ならべる
+// Muse が レシピを とどける API。ルールに あえば S.custom に 入れて カタログの「オーダー」に ならべる
 function receiveFurniture(raw) {
   const c = checkRecipe(raw); if (!c.ok) return c;
   const r = c.recipe;
@@ -340,7 +340,7 @@ function starterRoom(theme) {
   const src = theme || START, rule = (THEMES && THEMES.rules) || { max_furniture: 10, max_wall: 5, required: { eat: 'food_bowl_1x1', sleep: { creature: 'cat_bed_1x1', humanoid: 'bed_2x1' }, play: { creature: 'yarn_ball_1x1', humanoid: 'yarn_ball_1x1' } } };
   const out = [], dropped = [];
   for (const f of src.furniture) {
-    if (!M[f.name] && f.name.startsWith('my_')) { const r = sampleRecipe(f.name); if (r) receiveFurniture(r); } // しさくばん：Muse の かわりに 見本の 設計図を とどける
+    if (!M[f.name] && f.name.startsWith('my_')) { const r = sampleRecipe(f.name); if (r) receiveFurniture(r); } // しさくばん：Muse の かわりに サンプルの レシピを とどける
     const m = M[f.name]; if (!m || !['furniture', 'wall'].includes(m.kind)) { dropped.push(f.name); continue; }
     const g = { id: 'g' + out.length, name: f.name, a: f.a, b: f.b, z: f.z || 0, dir: f.dir || 'right' }, wall = m.kind === 'wall';
     if (wall) { const [z0, z1] = m.mount || [30, 60]; g.z = clamp(g.z, z0, z1); }
@@ -1043,7 +1043,7 @@ function goalDone(k) {
   if (GOALS.every(([x]) => G[x])) { G.done = true; W().coins += GOAL_COINS; renderTop(); sfx('coin'); toast(`めあてを ぜんぶ できた！ コイン +${GOAL_COINS}`); }
   save(); renderGoals();
 }
-// へやの 右上の しるし：おつかいの のこり じかん
+// へやの 右上の インジケーター：おつかいの のこり じかん
 function renderTag() { const el = overRoom('roomTag'), t = outNow() && S.setupDone ? `${nm()}は おつかいちゅう・あと ${errandLeft()}ぷん` : ''; el.className = t ? 'win on t12 nw' : 'win t12 nw'; if (el.textContent !== t) el.textContent = t; }
 let toastT;
 function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; $('#app').appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2500); }
@@ -1080,7 +1080,7 @@ document.addEventListener('click', e => {
   if (a === 'status' && (ui.mode === 'view' || ui.mode === 'menu')) openStatus();
   if (a === 'setup-done') finishSetup();
   if (a === 'avatar') pickSampleAvatar(b.dataset.v);
-  if (a === 'redraw') toast('しさくばんは みほんの すがたで くらします');
+  if (a === 'redraw') toast('しさくばんは サンプルの すがたで くらします');
   if (a === 'coat') { R().variant = b.dataset.v; showSetup(); }
   if (a === 'shoot') shoot();
   if (a === 'share-now') sharePhoto();
@@ -1432,7 +1432,7 @@ function slotHtml(n) {
   const rm = isRoomKind(n), used = rm && S.room[roomSlot(n)] === n, th = rm ? M[n].thumb : n;
   return `<div class="slot${used ? ' used' : ''}" data-n="${n}">${used ? '<span class="price row nw">つかってる</span>' : ''}${rm ? `<img src="${srcOf(th)}" style="height:22px;top:13px" alt="">` : thumbHtml(th)}<div class="nm">${fitBox(esc(shortLabel(n).replace(/^.*：/, '')), 12, 10)}</div></div>`;
 }
-// 「アバターの いろ」に したときの 3色（いまは もとの いろでも 見本に 出す）
+// 「アバターの いろ」に したときの 3色（いまは もとの いろでも サンプルに 出す）
 const paletteNow = () => { const t = S.room.tint; S.room.tint = true; tintMemo.k = null; const v = curTint(); S.room.tint = t; tintMemo.k = null; return v; };
 function renderCatalog() {
   const own = new Set(Object.values(CH.uses || {}).flat());
@@ -1458,7 +1458,7 @@ function openOrder() {
       <div style="border-top:2px dashed #C9A57A"></div>
       <div class="t16 nw">どんな かぐが ほしい？</div>
       <div class="row" style="gap:6px"><input id="reqIn" class="input" maxlength="${INBOX().text_max}" placeholder="れい：${esc(idea)}" style="flex:1;min-width:0;font-size:16px"${full ? ' disabled' : ''}><button class="win hot btn" data-act="req-furn" style="flex:none;width:auto;min-height:40px;padding:0 12px"${full ? ' disabled' : ''}><span class="t16 nw">▶ たのむ</span></button></div>
-      <div class="t12 sub">${full ? `オーダー家具は ${CUSTOM_MAX}こ までだよ。いらない ものを しまってね` : `Muse が 見に きたら 設計図を とどけるよ（ふだんは ${inEvery()} ごと。${inHint}）。とどいたら もようがえの「オーダー」に ならぶよ`}</div>
+      <div class="t12 sub">${full ? `オーダー家具は ${CUSTOM_MAX}こ までだよ。いらない ものを しまってね` : `Muse が 見に きたら レシピを とどけるよ（ふだんは ${inEvery()} ごと。${inHint}）。とどいたら もようがえの「オーダー」に ならぶよ`}</div>
       ${reqList('furniture')}
       <div id="reqUpd" style="display:flex;flex-direction:column;gap:6px">${reqUpdHtml()}</div>
       <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`, 'modal');
@@ -1571,7 +1571,7 @@ function openStatus() {
 }
 // ---------- せってい：おと・BGM・へやの ID・バージョン・アップデート（コマンドの「せってい」） ----------
 const RELEASE_URL = 'https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json';
-let VER = null, upd = '', updRebuild = ''; // updRebuild：しらべて 見つかった 作り直しの 版（Muse に たのむ ボタンを 出す） // VER：しさくばんの もとに なった 公開版（data/version.json）。upd：アップデートを しらべた けっか
+let VER = null, upd = '', updRebuild = ''; // updRebuild：しらべて 見つかった 作り直しの バージョン（Muse に たのむ ボタンを 出す） // VER：しさくばんの もとに なった 公開版（data/version.json）。upd：アップデートを しらべた けっか
 const curVer = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER && VER.version;
 const verText = () => S.space.dataVersion !== 'proto' ? S.space.dataVersion : VER ? `${VER.version}＋かいはつちゅう${VER.commit ? `（${VER.commit}）` : ''}` : 'しさくばん';
 const vnum = v => String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
@@ -1600,7 +1600,7 @@ function openSettings() {
     ${DEBUG ? `<button class="win btn" data-act="debug"><span class="row t12 nw">デバッグ（しさくばん だけ）</span></button>` : ''}
     <button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>`, 'modal');
 }
-// release.json を すぐ 読む（「9-1」と おなじ くらべかた）。しさくばんは とりこまず、けっかを 出す だけ
+// release.json を すぐ 読む（「9-1」と おなじ くらべかた）。しさくばんは 適用せず、けっかを 出す だけ
 const reqUpdHtml = () => (updRebuild ? `<button class="win hot btn" data-act="req-upd"><span class="row t16 nw">${ic('icon_pen', 's')}Muse に さいしんを たのむ</span></button><div class="t12 sub">Muse が 見に きたら さいしんに するよ（ふだんは ${inEvery()} ごと。${inHint}）</div>` : '') + reqList('update', 1);
 async function checkUpdate() {
   const show = t => { upd = t; const el = document.getElementById('updMsg'); if (el) el.textContent = t; };
@@ -1611,13 +1611,13 @@ async function checkUpdate() {
     const cur = curVer();
     if (cur && !newer(j.version, cur)) return show(`さいしんです（${j.version}）`);
     updRebuild = j.update === 'data' && j.schemaVersion === S.schemaVersion ? '' : j.version; const ru = document.getElementById('reqUpd'); if (ru) ru.innerHTML = reqUpdHtml();
-    show(j.update === 'data' && j.schemaVersion === S.schemaVersion ? `あたらしい データ ${j.version} が あります。${S.space.dataVersion === 'proto' ? '（しさくばんでは とりこまない）' : 'とりこみます'}` : `あたらしい バージョン ${j.version} が あります。Muse に『スペースを さいしんに して』と たのんでね`);
+    show(j.update === 'data' && j.schemaVersion === S.schemaVersion ? `あたらしい データ ${j.version} が あります。${S.space.dataVersion === 'proto' ? '（しさくばんでは アップデートしない）' : 'アップデートします'}` : `あたらしい バージョン ${j.version} が あります。Muse に『スペースを さいしんに して』と たのんでね`);
   } catch (e) { show('いまは しらべられませんでした。あとで もういちど ためしてね'); }
 }
 // ---------- 伝言板（Muse への たのみ。MUSE.md「8-2」） ----------
 // 書けるのは この スペースの「▶ たのむ」「Muse に さいしんを たのむ」ボタン だけ（reqAdd）。カード・おきゃくさん・data 更新からは 書かない
 const INBOX = () => Object.assign({ max: 50, text_max: 40, watch: { release_min: 5, inbox_min: 180 } }, CMD.inbox || {});
-// 見張りの 間かくの ことば（60の ばいすうは「◯じかん」）
+// 監視の 間かくの ことば（60の ばいすうは「◯じかん」）
 const inEvery = () => { const m = INBOX().watch.inbox_min; return m >= 60 && m % 60 === 0 ? `${m / 60}じかん` : `${m}ぷん`; };
 const inHint = 'いそぐ ときは チャットで Muse に「たのみを 見て」と いってね';
 const REQ_TYPES = ['update', 'furniture'];
@@ -1637,9 +1637,9 @@ function reqAdd(type, text) {
   S.space.inbox.push({ id, type, ...(type === 'furniture' ? { text } : {}), at: new Date(now()).toISOString(), day: dayKey(), status: 'new' }); cleanInbox(); save();
   return { ok: true, id };
 }
-// Muse（エージェント）が よぶ 入り口：まだの たのみを 古い じゅんに
+// Muse（エージェント）が よぶ API：まだの たのみを 古い じゅんに
 const readInbox = () => S.space.inbox.filter(x => x.status === 'new').map(x => ({ id: x.id, type: x.type, ...(x.text ? { text: x.text } : {}), at: x.at }));
-// Muse（エージェント）が よぶ 入り口：けっかを 書きもどす。{ ok: true, name? } か { ok: false, reason }
+// Muse（エージェント）が よぶ API：けっかを 書きもどす。{ ok: true, name? } か { ok: false, reason }
 function finishRequest(id, result) {
   const x = S.space.inbox.find(r => r.id === id); if (!x) return { ok: false, reason: 'その たのみは ないよ' };
   if (x.status !== 'new') return { ok: false, reason: 'もう おわっているよ' };
@@ -1664,7 +1664,7 @@ function showSetup() {
   ui.mode = 'setup';
   const vs = CH.variants || [], img = poseImg('idle'), avs = SAMPLE_AV(), cur = R().avatar.sample || (avs[0] && avs[0].id);
   openOv(`<div class="win" style="text-align:center"><div class="t24 nw">アバターが ひっこしてきた！</div><div class="t12 sub nw" id="spName">きょうから ここは「${esc(spaceName())}」</div><div class="t12 nw" id="thMsg">${esc(themeMsg() || 'へやを よういしたよ')}</div></div>
-    ${avs.length ? `<div class="win"><div class="t12 sub">アバター（しさくばんの みほん。すがたは マヌの まま）</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${avs.map(v => `<button class="win avb ${v.id === cur ? 'hot' : ''}" data-act="avatar" data-v="${v.id}"><span class="sw">${v.palette.map(c => `<i style="background:${c}"></i>`).join('')}</span>${v.id === cur ? '▶' : ''}${esc(v.label)}</button>`).join('')}</div></div>` : ''}
+    ${avs.length ? `<div class="win"><div class="t12 sub">アバター（しさくばんの サンプル。すがたは マヌの まま）</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${avs.map(v => `<button class="win avb ${v.id === cur ? 'hot' : ''}" data-act="avatar" data-v="${v.id}"><span class="sw">${v.palette.map(c => `<i style="background:${c}"></i>`).join('')}</span>${v.id === cur ? '▶' : ''}${esc(v.label)}</button>`).join('')}</div></div>` : ''}
     <div style="flex:1;min-height:90px;display:flex;align-items:center;justify-content:center"><img src="${resSrc(img)}" style="height:min(104px,100%);aspect-ratio:68/52;image-rendering:pixelated" alt=""></div>
     <div class="win"><div class="row" style="justify-content:space-between"><label style="flex:1;min-width:0"><span class="t12 sub">なまえ</span><input id="nameIn" class="input" maxlength="10" value="${esc(R().name)}"></label>
       <button class="row t12" data-act="redraw" style="border:2px solid #C9A57A;padding:6px 8px;background:#FFF8E8;min-height:40px;flex:none">${ic('icon_rotate', 's')}つくりなおす</button></div></div>
@@ -1672,7 +1672,7 @@ function showSetup() {
     <button class="win hot btn" data-act="setup-done"><span class="t24 nw">▶ いっしょに くらす</span></button>`, 'light');
   const inp = $('#nameIn'); inp.addEventListener('input', () => { R().name = inp.value.trim() || 'マヌ'; R().avatar.name = R().name; $('#spName').textContent = `きょうから ここは「${spaceName()}」`; });
 }
-// しさくばん：みほんの アバターを えらぶと、その アバターの テーマ・いろで へやを 作りなおす（05 の あいだ だけ）
+// しさくばん：サンプルの アバターを えらぶと、その アバターの テーマ・いろで へやを 作りなおす（05 の あいだ だけ）
 function pickSampleAvatar(id) {
   const v = SAMPLE_AV().find(x => x.id === id); if (!v) return;
   R().avatar = { source: 'sample', name: v.name, description: v.description, fingerprint: 'sample:' + v.id, palette: v.palette.slice(), sample: v.id };
@@ -1836,7 +1836,7 @@ function levelUp(lv) {
 }
 function affBlock() {
   const a = R().affection, st = AFF_STEP(), max = AFF_MAX(), p = a.level >= max ? st : a.points - (a.level - 1) * st, L = (CMD.affection && CMD.affection.levels) || [];
-  // ゲージと おなじ ならび：ハート・「なつき Lv.3」・プログレスバー（いまの Lv. の 中の すすみぐあい）・％
+  // ゲージと おなじ ならび：ハート・「なつき Lv.3」・プログレスバー（いまの Lv. の 中の 進捗）・％
   const pc = Math.round(p / st * 100);
   return `<div style="border-top:2px dashed #C9A57A;padding-top:6px"><div class="row t16" style="justify-content:space-between;gap:6px" id="affRow">${ic(AFF_ICON())}<span style="flex:1;min-width:0">${fitBox(`なつき Lv.${a.level}`, 16, 12)}</span>${pbar(pc, STW, '#E8726A', 'big')}<span class="t12" style="width:34px;text-align:right">${pc}%</span></div>
     <div class="t12 sub">${a.level < max ? `つぎの Lv.まで あと ${st - p}` : 'なつき さいこう！'}</div>
@@ -2293,7 +2293,7 @@ function openReceive() {
     <div class="t12">ともだちから とどいた カードの もじを はりつけてね。おくって くれた ともだちと フレンドに なって、${(CMD.visit && CMD.visit.stay_min) || 3}ぷん あそびに くるよ</div>
     <textarea id="cardIn" class="input" style="height:76px;font-size:11px;line-height:14px;word-break:break-all;resize:none" placeholder="ここに はりつける"></textarea>
     <div class="row" style="gap:8px"><button class="win hot btn" data-act="visit-take"><span class="t16">▶ うけとる</span></button><button class="win btn" data-act="close-ov"><span class="row t16">${ic('icon_close', 's')}とじる</span></button></div>
-    <button class="chip" data-act="visit-sample">しさくばん：みほんの カードで ためす</button></div>`, 'modal');
+    <button class="chip" data-act="visit-sample">しさくばん：サンプルの カードで ためす</button></div>`, 'modal');
 }
 function takeCard(raw) {
   const c = parseCard(raw); if (!c) return toast('カードが よめなかったよ');
@@ -2628,7 +2628,7 @@ function dbgApply(k, v) {
 }
 function dbgDo(k) {
   if (k === 'open-room') { if (!openRooms()) toast('もう ひらいているよ'); else toast('となりの へやを ひらいた'); }
-  else if (k === 'muse') { const q = readInbox()[0]; if (!q) toast('まだの たのみは ないよ'); else if (q.type === 'update') finishRequest(q.id, { ok: false, reason: 'しさくばんは つくりなおせない' }); else { const smp = ((SAMPLES && SAMPLES.samples) || []).find(r => !S.custom.some(c => c.name === r.name)), got = smp ? receiveFurniture(smp) : { ok: false, reason: 'しさくばんの みほんが もう ない' }; finishRequest(q.id, got.ok ? { ok: true, name: got.name } : { ok: false, reason: got.reason }); } closeOv(); return; }
+  else if (k === 'muse') { const q = readInbox()[0]; if (!q) toast('まだの たのみは ないよ'); else if (q.type === 'update') finishRequest(q.id, { ok: false, reason: 'しさくばんは つくりなおせない' }); else { const smp = ((SAMPLES && SAMPLES.samples) || []).find(r => !S.custom.some(c => c.name === r.name)), got = smp ? receiveFurniture(smp) : { ok: false, reason: 'しさくばんの サンプルが もう ない' }; finishRequest(q.id, got.ok ? { ok: true, name: got.name } : { ok: false, reason: got.reason }); } closeOv(); return; }
   else if (k === 'guest') { S.visitsToday = { date: dayKey(), ids: [] }; closeOv(); return takeCard(sampleCard()); }
   else if (k === 'drop') { W().lastDrop = now() - CMD.coins.drop.every_min * 60000 * 3; gatherCoins(); }
   else if (k === 'newday') { W().dailyDate = ''; W().photoDate = ''; R().treatsToday = { date: dayKey(), count: 0 }; S.visitsToday = { date: dayKey(), ids: [] }; if (S.diary[dayKey()]) delete S.diary[dayKey()].funN; S.furniture.forEach(f => { if (f.grow) f.grow.last = ''; }); dailyBonus(); }
@@ -2740,9 +2740,9 @@ function start() {
   const hv = location.hash.match(/visit=([\w-]+)/); if (hv && S.setupDone) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => askLinkCard(hv[1]), 800); }
   requestAnimationFrame(() => { window.__ready = true; frame(performance.now()); }); // テストは __ready を まつ（1まいめを 描いた あと）
   document.addEventListener('visibilitychange', () => { R().a = res.a; R().b = res.b; save(); });
-  window.checkPoses = checkPoses; // Muse が ポーズの 実測を 見る 入り口（「1-4」）
-  window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く 入り口（「8-2」）
-  window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が 設計図を とどける 入り口
+  window.checkPoses = checkPoses; // Muse が ポーズの 実測を 見る API（「1-4」）
+  window.readInbox = readInbox; window.finishRequest = finishRequest; // Muse（エージェント）が 伝言板を 読む・けっかを 書く API（「8-2」）
+  window.receiveFurniture = raw => { const r = receiveFurniture(raw); if (ui.mode === 'edit') renderCatalog(); return r; }; // Muse が レシピを とどける API
   window.__proto = { reqAdd, readInbox, finishRequest, cleanInbox, inboxTick, setUpdRebuild: v => { updRebuild = v; }, setBand: v => { bandOverride = v; for (const c in srcCache) delete srcCache[c]; }, S: () => S, render, think, followPlan, followChance, gait, routine, sniffNew, greet, seasonSpot, lightsOut, lightsBack, curRoom, favName, lookAt, dream, birdCome, bird: () => bird, seedSeen, newer, verText, editRevert: () => exitEdit(false), callReset: () => { callLog = []; }, shownCmds, isYard, placeOk, roomItems, roomName, openDebug, setTune, resetTune, band, sliding: () => sliding, pathGet, CMD: () => CMD, ui, res, wd, tr, ed, yr, P, scale: () => scale, hitF: (x, y) => { const [X, Y] = toDots({ clientX: x, clientY: y }), h = hitTest(X, Y, 'f'); return h ? h.ref.name : null; }, save, renderTop, liftSel, blockedSet, poseImg, checkPoses, poseRange, resetPoseCheck: () => { poseMemo = null; }, stepPose, gatherCoins, holdCoins, takeCoins, wandOff, passClosed, lampGlow, lightLayers, sunGlass, glassOf, glintOf, glassSrc, sceneNow, sceneAt, litOf, dotsOf, surfAt, wallZ, lampsOn, receiveFurniture, starterRoom, themeFor, setupRoom, curTint, srcOf, clockHands, clockAngles, setClock: d => { clockOverride = d; }, weather, topIcon, sunlight, setWeather: id => { wxOverride = id; wxMemo.k = null; for (const k in srcCache) delete srcCache[k]; }, setMonth: m => { monthOverride = m; wxMemo.k = null; }, decoNow, addAff, dlog, diaryLine, openDiary, openAway, awayInfo: () => awayInfo, goRoom, openRooms, here, funOf, doFun, furnTap, water: f => furnTap(f), takeCard, makeCard, sampleCard, askLinkCard, friendBlock, friendUnblock, isBlocked, inEvery, parseCard, goalDone, renderGoals, perfEff, mgCapped, offShort, thumbSize, openStatus, openAlbum, delAlbum, toast, gst: () => gst, endVisit, addFriend, openFriends, friendCall, playGuest, startErrand, errandBack, outNow, mg, wk, fs, mgOpen, mgTap, mgQuit, walkJump, catalogItems, renderDress, dr, skyBg, openOrder, openSettings, enterDress, buyWear, putWear, album: albumList, compose, cam, snapshot, sfxLog: () => sfxLog, levelUp, THEMES: () => THEMES, SAMPLES: () => SAMPLES, M: () => M, fits, reset: () => { saveOff = true; localStorage.clear(); location.reload(); }, putSave: d => { saveOff = true; store.set(`muse-room/${d.roomId}/v1`, JSON.stringify(d)); location.reload(); } };
 }
 boot().catch(e => { if (!(e instanceof LoadErr)) console.error(e); loadFailed(e instanceof LoadErr ? e.message : "よみこみの とちゅうで とまったよ", e instanceof LoadErr && e.retry ? "もういちど よみこむ" : "ページを よみなおす", false, e instanceof LoadErr ? e.lines : [String(e && (e.name + ': ' + e.message)).slice(0, 200)], e instanceof LoadErr ? e.files : []); });
