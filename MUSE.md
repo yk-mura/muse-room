@@ -65,9 +65,9 @@ Muse はこのファイルを最初から最後まで読み、ここに書かれ
 素材は **次の URL から直接読み込むのが標準** です。ファイルをコピー・再アップロード・変換する必要はありません。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/<ファイルの場所>
-例）https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/room_8x8.png
-    https://raw.githubusercontent.com/yk-mura/muse-room/main/assets/manifest.json
+https://raw.githubusercontent.com/yk-mura/muse-room/d0c875d05a028b8318b9f916dec70c4f04c3a07b/<ファイルの場所>
+例）https://raw.githubusercontent.com/yk-mura/muse-room/d0c875d05a028b8318b9f916dec70c4f04c3a07b/assets/room_8x8.png
+    https://raw.githubusercontent.com/yk-mura/muse-room/d0c875d05a028b8318b9f916dec70c4f04c3a07b/assets/manifest.json
 ```
 
 - 画像は `<img src="URL">` や `fetch(URL)` でそのまま使う。`manifest.json`・`data/*.json`・フォントも同じ URL の形式で読める
@@ -1271,7 +1271,7 @@ Muse が 書いた オーダー家具の レシピ（「1-8」）は、どこか
 公開用リポジトリの `main` には、いちばん新しい公開の通知 `release.json` がある。スペースはこれを見て、自分で新しいバージョンに追いつく。
 
 ```
-https://raw.githubusercontent.com/yk-mura/muse-room/main/release.json
+https://raw.githubusercontent.com/yk-mura/muse-room/d0c875d05a028b8318b9f916dec70c4f04c3a07b/release.json
 ```
 
 ```json

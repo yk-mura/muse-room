@@ -1,0 +1,10 @@
+{
+ "version": "v2.2.2",
+ "previous": "v2.2.1",
+ "update": "rebuild",
+ "base_url": "https://raw.githubusercontent.com/yk-mura/muse-room/d0c875d05a028b8318b9f916dec70c4f04c3a07b/",
+ "schemaVersion": 1,
+ "released_at": "2026-12-26T09:09:18.991Z",
+ "notes": null,
+ "how_to": "動きのルールが変わりました。Muse に「スペースを最新にして」と頼むと、最新の MUSE.md で作り直します（保存データは引き継ぎます）。"
+}
